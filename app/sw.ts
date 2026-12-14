@@ -58,6 +58,8 @@ const runtimeCaching: RuntimeCaching[] = [
 const serwist = new Serwist({
   // App shell: the build injects the list of static assets and prerendered pages here.
   precacheEntries: self.__SW_MANIFEST,
+  // Match /admin/dish?id=… to the one precached /admin/dish page.
+  precacheOptions: { ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^id$/, /^src$/] },
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,

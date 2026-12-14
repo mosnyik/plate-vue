@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { DishViewer } from "@/components/DishViewer";
 import { TrackView } from "@/components/TrackView";
 import { demoMenus } from "@/data/demo-menu";
@@ -27,7 +28,25 @@ export async function generateMetadata({
   return { title: found ? `${found.dish.name} · ${found.restaurant.name}` : "Dish" };
 }
 
-export default async function DishPage({ params }: PageProps<"/r/[slug]/d/[dishId]">) {
+// params are awaited inside <Suspense> (Partial Prefetching), like the menu page.
+export default function DishPage({ params }: PageProps<"/r/[slug]/d/[dishId]">) {
+  return (
+    <Suspense fallback={<DishSkeleton />}>
+      <DishContent params={params} />
+    </Suspense>
+  );
+}
+
+function DishSkeleton() {
+  return (
+    <main className="mx-auto w-full max-w-md flex-1 px-4 py-14" aria-busy="true">
+      <div className="aspect-square w-full animate-pulse rounded-2xl bg-neutral-100 dark:bg-neutral-900" />
+      <div className="mt-4 h-8 w-48 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800" />
+    </main>
+  );
+}
+
+async function DishContent({ params }: Pick<PageProps<"/r/[slug]/d/[dishId]">, "params">) {
   const { slug, dishId } = await params;
   const found = await load(slug, dishId);
   if (!found) notFound();

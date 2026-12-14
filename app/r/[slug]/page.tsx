@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { TrackView } from "@/components/TrackView";
 import { getMenu, staticMenuSlugs } from "@/lib/menu";
 import { assetOf, formatPrice, type MenuDish } from "@/lib/types";
@@ -15,7 +16,28 @@ export async function generateMetadata({ params }: PageProps<"/r/[slug]">): Prom
   return { title: menu ? `${menu.restaurant.name} · Menu` : "Menu" };
 }
 
-export default async function MenuPage({ params }: PageProps<"/r/[slug]">) {
+// With Partial Prefetching, params are awaited inside <Suspense> so a menu that wasn't
+// prerendered still gets an instant shell (see Next.js "ISR with Cache Components").
+export default function MenuPage({ params }: PageProps<"/r/[slug]">) {
+  return (
+    <Suspense fallback={<MenuSkeleton />}>
+      <MenuContent params={params} />
+    </Suspense>
+  );
+}
+
+function MenuSkeleton() {
+  return (
+    <main className="mx-auto w-full max-w-md flex-1 px-4 py-4" aria-busy="true">
+      <div className="h-8 w-40 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="mt-4 h-24 animate-pulse rounded-2xl bg-neutral-100 dark:bg-neutral-900" />
+      ))}
+    </main>
+  );
+}
+
+async function MenuContent({ params }: Pick<PageProps<"/r/[slug]">, "params">) {
   const { slug } = await params;
   const menu = await getMenu(slug);
   if (!menu) notFound();

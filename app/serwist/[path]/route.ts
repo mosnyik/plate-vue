@@ -13,6 +13,7 @@ const revision =
 const pages = [
   "/",
   "/admin",
+  "/admin/dish", // one page serves every dish: ?id= is ignored when matching (see app/sw.ts)
   ...demoMenus.flatMap((m) => [
     `/r/${m.restaurant.slug}`,
     `/api/menu/${m.restaurant.slug}`,
