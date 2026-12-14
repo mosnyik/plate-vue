@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Visual Menu",
     short_name: "Visual Menu",
     description: "See every dish in 3D and on your table before you order.",
-    start_url: "/",
+    start_url: "/r/demo-grill",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
