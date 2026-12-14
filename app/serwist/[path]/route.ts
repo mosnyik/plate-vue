@@ -11,7 +11,7 @@ const revision =
 // Once menus live in Supabase, precache only the shell and let runtime caching
 // pick up each restaurant's pages the first time a diner opens them.
 const pages = [
-  "/",
+  // "/" redirects to the menu; it is not precached (a redirect can't be), the menu below is.
   "/admin",
   "/admin/dish", // one page serves every dish: ?id= is ignored when matching (see app/sw.ts)
   ...demoMenus.flatMap((m) => [

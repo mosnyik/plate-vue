@@ -19,7 +19,7 @@ pnpm dev            # http://localhost:3000  (service worker is off in dev)
 pnpm build && pnpm start   # production build, with the service worker for offline testing
 ```
 
-Open `/r/demo-grill` for the diner menu and `/admin` for the owner app.
+`/` opens the diner menu (`/r/demo-grill`); the owner app is at `/admin`.
 
 To try AR on a phone you need HTTPS. Easiest: deploy to Vercel, or tunnel your local server
 (e.g. `npx cloudflared tunnel --url http://localhost:3000`).
@@ -31,7 +31,7 @@ To try AR on a phone you need HTTPS. Easiest: deploy to Vercel, or tunnel your l
 
 ```
 app/
-  page.tsx                    landing page (links to diner + owner apps)
+  page.tsx                    redirects / to the diner menu (/r/demo-grill)
   r/[slug]/page.tsx           diner menu (server-rendered, prerendered for demo-grill)
   r/[slug]/d/[dishId]/page.tsx dish page with 3D/AR viewer
   admin/page.tsx              owner dish list (client-only over IndexedDB)
