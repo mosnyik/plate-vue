@@ -1,36 +1,143 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Visual Menu (prototype)
 
-## Getting Started
+A restaurant menu where diners can see each dish in 3D and place it on their table in AR, and
+owners can update the menu from their phone. It's built to work offline first. Both sides are
+mobile-first web apps (PWA) in one Next.js project.
 
-First, run the development server:
+- **Diner:** scan the restaurant's single QR code → `/r/<slug>` → tap a dish → 3D view → "View on your table" (AR).
+- **Owner:** `/admin` → edit name, price, sold out. Changes are saved on the phone first and sync when online.
+
+Demo restaurant: **Demo Grill** (`demo-grill`) with Burger, Milkshake and Arabian tea (placeholder prices and models).
+
+## Run it
+
+Requires Node 20+ and pnpm (the repo pins pnpm via `packageManager`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev            # http://localhost:3000  (service worker is off in dev)
+pnpm build && pnpm start   # production build, with the service worker for offline testing
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `/r/demo-grill` for the diner menu and `/admin` for the owner app.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To try AR on a phone you need HTTPS. Easiest: deploy to Vercel, or tunnel your local server
+(e.g. `npx cloudflared tunnel --url http://localhost:3000`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Android (Chrome): WebXR or Scene Viewer.
+- iPhone (Safari): AR Quick Look. If a dish has no `.usdz`, `<model-viewer>` converts the GLB on the fly; for best quality add a `usdz` asset.
 
-## Learn More
+## Structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/
+  page.tsx                    landing page (links to diner + owner apps)
+  r/[slug]/page.tsx           diner menu (server-rendered, prerendered for demo-grill)
+  r/[slug]/d/[dishId]/page.tsx dish page with 3D/AR viewer
+  admin/page.tsx              owner app (client-only over IndexedDB)
+  api/menu/[slug]/route.ts    menu JSON
+  api/events/route.ts         diner analytics batch endpoint (stub: logs)
+  serwist/[path]/route.ts     builds + serves the service worker at /serwist/sw.js
+  sw.ts                       service worker source (caching rules)
+  manifest.ts                 web app manifest ("Visual Menu")
+  ~offline/page.tsx           fallback page when offline and not cached
+components/
+  DishViewer.tsx              <model-viewer> wrapper (client-only), photo fallback, AR button
+  AdminApp.tsx                owner dish list + edit sheet
+  OfflineBanner.tsx           "Offline · N changes waiting"
+  TrackView.tsx               logs menu_open / dish_open
+lib/
+  types.ts                    shared types, price formatting (kobo → ₦)
+  menu.ts                     getMenu(slug): Supabase if configured, else demo data
+  supabase.ts                 Supabase client (null until env vars are set)
+  offline/db.ts               Dexie owner store: dishes, dish_assets, outbox
+  offline/sync.ts             pushes the outbox on load and on 'online'
+  offline/events.ts           diner event queue → POST /api/events in batches
+data/demo-menu.ts             the 3 demo dishes (used until Supabase is set up)
+supabase/migrations/0001_init.sql  tables + row level security
+supabase/seed.sql             Demo Grill + 3 dishes
+scripts/generate-qr.mjs       one QR code per restaurant (PNG + SVG)
+scripts/generate-placeholder-models.mjs  writes the placeholder GLBs
+public/models/*.glb           placeholder 3D models (stacked cylinders)
+public/images/*.svg           placeholder dish photos / posters
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Offline design
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| What | Strategy |
+| --- | --- |
+| App shell, JS/CSS, demo menu pages, admin | Precached at install (Serwist) |
+| `/api/menu/*` | Stale-while-revalidate |
+| Images | Cache-first (30 days) |
+| `.glb` / `.usdz` models | Cache-first (30 days) |
+| Owner edits | Written to IndexedDB (Dexie) + outbox; pushed when online |
+| Diner analytics | Queued in IndexedDB; sent in batches |
 
-## Deploy on Vercel
+The owner app calls `navigator.storage.persist()` so the browser doesn't evict local data.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Until Supabase is configured, owner edits stay on the phone (the banner says so) and the diner
+menu shows the demo data. Prices are stored as integer kobo (650000 = ₦6,500).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Environment variables
+
+Copy `.env.example` to `.env.local`:
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (public) key |
+
+Leave them empty to run on the demo data.
+
+## Supabase
+
+1. Create a project, then run `supabase/migrations/0001_init.sql` and `supabase/seed.sql`
+   (SQL editor, or `supabase db push` with the CLI).
+2. Set the env vars above.
+3. To edit from `/admin`, the owner needs to sign in and `restaurants.owner_id` must be their
+   auth user id (auth isn't wired up yet — see next steps).
+
+RLS: anyone can read restaurants, dishes and assets, and insert view events. Only the
+restaurant's owner can write.
+
+## QR code
+
+One QR code per restaurant, reused on every table, the counter and the door:
+
+```bash
+pnpm qr demo-grill https://your-domain.com          # writes qr/demo-grill.png and .svg
+```
+
+The link is `/r/<slug>?src=qr` (the `src` lets analytics tell scans from shared links).
+
+## 3D models
+
+Placeholders are regenerated with `pnpm models`. For real dishes, capture with a phone
+photogrammetry app (e.g. Polycam, Luma, RealityScan) or commission models, export GLB, then
+compress before upload:
+
+```bash
+npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp
+```
+
+Aim for under ~2–3 MB per dish so it loads on mobile data. Model units are metres; AR shows
+them at real size, so check the scale.
+
+## Next steps
+
+- Owner sign-in (Supabase Auth, phone OTP) and tie `owner_id`; then sync works end to end.
+- Upload photos/models from the owner app to Supabase Storage (`dish_assets`).
+- Write `/api/events` into `view_events`; a simple "views per dish" screen for the owner.
+- Conflict handling in sync (compare `updated_at`, last write wins per field).
+- PNG app icons (192/512) for older Android launchers; SVG icons are used for now.
+- Replace placeholder models and photos with real captures of each dish.
+- Service worker: once menus live in Supabase, stop precaching demo pages and let runtime
+  caching save each menu the first time it's opened (see `app/serwist/[path]/route.ts`).
+
+## Notes
+
+- Next.js 16 with Cache Components is enabled, so route segment configs like
+  `export const dynamic` aren't allowed; `app/serwist/[path]/route.ts` exports only
+  `generateStaticParams` and `GET` from `createSerwistRoute`.
+- `app/sw.ts` is excluded from the main `tsconfig.json` (web-worker types clash with DOM types).
+  Type-check it with `pnpm exec tsc -p tsconfig.sw.json`.

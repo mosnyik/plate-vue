@@ -1,0 +1,12 @@
+{
+  // Type-checks the service worker on its own (webworker globals clash with the DOM ones).
+  // Run: pnpm exec tsc -p tsconfig.sw.json
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "webworker"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["app/sw.ts"],
+  "exclude": []
+}

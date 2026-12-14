@@ -1,0 +1,64 @@
+export type AssetKind = "photo" | "glb" | "usdz" | "poster";
+
+export interface DishAsset {
+  id: string;
+  dish_id: string;
+  kind: AssetKind;
+  url: string;
+  bytes?: number | null;
+  updated_at?: string;
+}
+
+export interface Dish {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  description: string;
+  /** Price in kobo (1 NGN = 100 kobo). Integer to avoid float rounding. */
+  price_kobo: number;
+  category: string;
+  sold_out: boolean;
+  sort_order: number;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export interface Restaurant {
+  id: string;
+  name: string;
+  slug: string;
+  currency: string;
+}
+
+export interface MenuDish extends Dish {
+  assets: DishAsset[];
+}
+
+export interface Menu {
+  restaurant: Restaurant;
+  dishes: MenuDish[];
+}
+
+export type ViewEventType = "menu_open" | "dish_open" | "model_view" | "ar_launch";
+
+export interface ViewEvent {
+  restaurant_id: string;
+  dish_id?: string | null;
+  type: ViewEventType;
+  duration_ms?: number | null;
+  session_id: string;
+  source: string;
+  created_at: string;
+}
+
+export function assetOf(dish: MenuDish, kind: AssetKind): string | undefined {
+  return dish.assets.find((a) => a.kind === kind)?.url;
+}
+
+export function formatPrice(kobo: number, currency = "NGN"): string {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(kobo / 100);
+}

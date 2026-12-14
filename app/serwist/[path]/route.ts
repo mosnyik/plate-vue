@@ -1,0 +1,30 @@
+import { spawnSync } from "node:child_process";
+import { createSerwistRoute } from "@serwist/turbopack";
+import { demoMenus } from "@/data/demo-menu";
+
+// Revision for entries that aren't content-hashed (prerendered pages, menu JSON).
+const revision =
+  spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf-8" }).stdout?.trim() ||
+  crypto.randomUUID();
+
+// Pages saved on the phone at install so the menu opens with no signal.
+// Once menus live in Supabase, precache only the shell and let runtime caching
+// pick up each restaurant's pages the first time a diner opens them.
+const pages = [
+  "/",
+  "/admin",
+  ...demoMenus.flatMap((m) => [
+    `/r/${m.restaurant.slug}`,
+    `/api/menu/${m.restaurant.slug}`,
+    ...m.dishes.map((d) => `/r/${m.restaurant.slug}/d/${d.id}`),
+  ]),
+];
+
+// Builds app/sw.ts and serves it at /serwist/sw.js.
+// Cache Components doesn't allow the `dynamic`/`dynamicParams`/`revalidate` segment
+// configs that createSerwistRoute also returns, so only these two are exported.
+export const { generateStaticParams, GET } = createSerwistRoute({
+  swSrc: "app/sw.ts",
+  useNativeEsbuild: true,
+  additionalPrecacheEntries: pages.map((url) => ({ url, revision })),
+});
