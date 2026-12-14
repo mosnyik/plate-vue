@@ -5,7 +5,7 @@ owners can update the menu from their phone. It's built to work offline first. B
 mobile-first web apps (PWA) in one Next.js project.
 
 - **Diner:** scan the restaurant's single QR code → `/r/<slug>` → tap a dish → 3D view → "View on your table" (AR).
-- **Owner:** `/admin` → edit name, price, sold out. Changes are saved on the phone first and sync when online.
+- **Owner:** `/admin` lists dishes (tap to toggle sold out) → each dish opens its own edit page at `/admin/dish?id=…` (`/admin/dish` adds a new one). Changes are saved on the phone first and sync when online.
 
 Demo restaurant: **Demo Grill** (`demo-grill`) with Burger, Milkshake and Arabian tea (placeholder prices and models).
 
@@ -34,7 +34,8 @@ app/
   page.tsx                    landing page (links to diner + owner apps)
   r/[slug]/page.tsx           diner menu (server-rendered, prerendered for demo-grill)
   r/[slug]/d/[dishId]/page.tsx dish page with 3D/AR viewer
-  admin/page.tsx              owner app (client-only over IndexedDB)
+  admin/page.tsx              owner dish list (client-only over IndexedDB)
+  admin/dish/page.tsx         owner edit page, /admin/dish?id=<uuid> (no id = new dish)
   api/menu/[slug]/route.ts    menu JSON
   api/events/route.ts         diner analytics batch endpoint (stub: logs)
   serwist/[path]/route.ts     builds + serves the service worker at /serwist/sw.js
@@ -43,7 +44,8 @@ app/
   ~offline/page.tsx           fallback page when offline and not cached
 components/
   DishViewer.tsx              <model-viewer> wrapper (client-only), photo fallback, AR button
-  AdminApp.tsx                owner dish list + edit sheet
+  AdminApp.tsx                owner dish list
+  DishEditor.tsx              owner edit form (reads ?id=)
   OfflineBanner.tsx           "Offline · N changes waiting"
   TrackView.tsx               logs menu_open / dish_open
 lib/
@@ -52,6 +54,7 @@ lib/
   supabase.ts                 Supabase client (null until env vars are set)
   offline/db.ts               Dexie owner store: dishes, dish_assets, outbox
   offline/sync.ts             pushes the outbox on load and on 'online'
+  offline/useOwnerStore.ts    owner pages: persist storage, seed demo data, start sync
   offline/events.ts           diner event queue → POST /api/events in batches
 data/demo-menu.ts             the 3 demo dishes (used until Supabase is set up)
 supabase/migrations/0001_init.sql  tables + row level security
@@ -139,5 +142,11 @@ them at real size, so check the scale.
 - Next.js 16 with Cache Components is enabled, so route segment configs like
   `export const dynamic` aren't allowed; `app/serwist/[path]/route.ts` exports only
   `generateStaticParams` and `GET` from `createSerwistRoute`.
+- Diner pages await `params` inside `<Suspense>`: with Partial Prefetching on, awaiting it at
+  the top of the page is an error in dev.
+- The owner edit page takes the dish id as `?id=` rather than `/admin/dish/<id>`, so one
+  precached page works offline for every dish, including ones created offline. The service
+  worker ignores `id` when matching the precache. Owner pages use plain `<a>` links (full page
+  loads served by the service worker) instead of `next/link`, whose client-side fetches fail offline.
 - `app/sw.ts` is excluded from the main `tsconfig.json` (web-worker types clash with DOM types).
   Type-check it with `pnpm exec tsc -p tsconfig.sw.json`.
