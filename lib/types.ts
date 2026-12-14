@@ -21,13 +21,25 @@ export interface Dish {
   sort_order: number;
   updated_at: string;
   deleted_at?: string | null;
+  /** Optional details shown to diners when present. */
+  heat?: Heat | null;
+  serves?: number | null;
+  prep_minutes?: number | null;
+  /** Real-world width of the plate/serving, shown on the 3D stage. */
+  width_cm?: number | null;
 }
+
+export type Heat = "mild" | "medium" | "hot";
 
 export interface Restaurant {
   id: string;
   name: string;
   slug: string;
   currency: string;
+  /** Optional landing-page details; shown on the welcome screen when present. */
+  area?: string | null;
+  hours?: string | null;
+  cover_url?: string | null;
 }
 
 export interface MenuDish extends Dish {

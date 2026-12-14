@@ -1,26 +1,103 @@
 @import "tailwindcss";
 
+/* Platevue brand tokens. Everything else reads from these. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --pv-jollof: #c8441f;
+  --pv-jollof-light: #e4572e;
+  --pv-plantain: #f2b33d;
+  --pv-basil: #2f6b4f;
+  --pv-charcoal: #1a1614;
+  --pv-cream: #faf6f0;
+  --pv-line: #e7ded3;
+  --pv-input: #d9cec1;
+  --pv-muted: #5c544d;
+  --pv-dark-muted: #cfc6bb;
+  --pv-dark-faint: #a39a90;
+  --pv-surface-1: #231d1a;
+  --pv-surface-2: #2a231f;
+  --pv-surface-3: #2f2723;
+  --pv-surface-4: #3a302a;
+  --pv-stage: #221b18;
+  --pv-warn-bg: #fdf1e0;
+  --pv-warn: #8a5a00;
+  --pv-ok-bg: #e3efe8;
+  --pv-ok: #2f6b4f;
+  --pv-offline-bg: #233229;
+  --pv-offline: #9ed6b8;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-jollof: var(--pv-jollof);
+  --color-jollof-light: var(--pv-jollof-light);
+  --color-plantain: var(--pv-plantain);
+  --color-basil: var(--pv-basil);
+  --color-charcoal: var(--pv-charcoal);
+  --color-cream: var(--pv-cream);
+  --color-line: var(--pv-line);
+  --color-input: var(--pv-input);
+  --color-muted: var(--pv-muted);
+  --color-dark-muted: var(--pv-dark-muted);
+  --color-dark-faint: var(--pv-dark-faint);
+  --color-surface-1: var(--pv-surface-1);
+  --color-surface-2: var(--pv-surface-2);
+  --color-surface-3: var(--pv-surface-3);
+  --color-surface-4: var(--pv-surface-4);
+  --color-stage: var(--pv-stage);
+  --color-warn-bg: var(--pv-warn-bg);
+  --color-warn: var(--pv-warn);
+  --color-ok-bg: var(--pv-ok-bg);
+  --color-ok: var(--pv-ok);
+  --color-offline-bg: var(--pv-offline-bg);
+  --color-offline: var(--pv-offline);
+
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-bricolage);
+
+  /* Type scale: 56/32/28/24/20/17/15/13 */
+  --text-hero: 56px;
+  --text-h1: 32px;
+  --text-h2: 28px;
+  --text-h3: 24px;
+  --text-h4: 20px;
+  --text-lead: 17px;
+  --text-body: 15px;
+  --text-small: 13px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html,
+  body {
+    background: var(--pv-cream);
+    color: var(--pv-charcoal);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-size: 15px;
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-bricolage), var(--font-inter), system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
 }

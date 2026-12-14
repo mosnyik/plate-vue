@@ -1,50 +1,62 @@
 "use client";
 
-import { liveQuery } from "dexie";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { ownerDb } from "@/lib/offline/db";
+import { Cloud, WifiOff } from "@/components/icons";
+import { useOutbox } from "@/lib/offline/useOwnerData";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { useOnline } from "@/lib/useOnline";
 
-function subscribeOnline(cb: () => void) {
-  window.addEventListener("online", cb);
-  window.addEventListener("offline", cb);
-  return () => {
-    window.removeEventListener("online", cb);
-    window.removeEventListener("offline", cb);
-  };
-}
+const changes = (n: number) => `${n} change${n === 1 ? "" : "s"}`;
 
-/** "Offline · N changes waiting" — reflects connectivity and the outbox size. */
+/** Warning-tint banner driven by connectivity and the outbox size. Hidden when all is saved. */
 export function OfflineBanner() {
-  const online = useSyncExternalStore(
-    subscribeOnline,
-    () => navigator.onLine,
-    () => true,
-  );
-  const [pending, setPending] = useState(0);
+  const online = useOnline();
+  const { count } = useOutbox();
 
-  useEffect(() => {
-    const sub = liveQuery(() => ownerDb.outbox.count()).subscribe({ next: setPending });
-    return () => sub.unsubscribe();
-  }, []);
+  if (online && count === 0) return null;
 
-  if (online && pending === 0) return null;
-
-  const waiting = `${pending} change${pending === 1 ? "" : "s"} waiting`;
   const text = !online
-    ? `Offline · ${waiting}`
+    ? count > 0
+      ? `You're offline. ${changes(count)} will upload when you're back online.`
+      : "You're offline. You can keep editing; changes upload when you're back."
     : isSupabaseConfigured
-      ? `Syncing · ${waiting}`
-      : `Saved on this phone · ${waiting} (sync not set up yet)`;
+      ? `Uploading ${changes(count)}…`
+      : `${changes(count)} saved on this phone. They'll upload once sync is set up.`;
 
   return (
     <div
       role="status"
-      className={`sticky top-0 z-20 px-4 py-2 text-center text-sm font-medium ${
-        online ? "bg-amber-100 text-amber-900" : "bg-neutral-900 text-white"
-      }`}
+      className="flex items-start gap-3 rounded-[16px] bg-warn-bg px-4 py-3 text-body text-warn"
     >
-      {text}
+      {online ? <Cloud size={20} className="mt-0.5 shrink-0" /> : <WifiOff size={20} className="mt-0.5 shrink-0" />}
+      <p>{text}</p>
     </div>
+  );
+}
+
+/** Compact sync status pill for the Today screen. */
+export function SyncPill() {
+  const online = useOnline();
+  const { count } = useOutbox();
+
+  if (online && count === 0) {
+    return (
+      <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ok-bg px-3 text-small font-medium text-ok">
+        <Cloud size={16} />
+        All changes saved
+      </span>
+    );
+  }
+  return (
+    <span
+      role="status"
+      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-warn-bg px-3 text-small font-medium text-warn"
+    >
+      {online ? <Cloud size={16} /> : <WifiOff size={16} />}
+      {online
+        ? `${changes(count)} waiting to upload`
+        : count > 0
+          ? `Offline · ${changes(count)} waiting`
+          : "Offline · all saved on this phone"}
+    </span>
   );
 }

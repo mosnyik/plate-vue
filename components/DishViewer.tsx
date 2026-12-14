@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Ruler } from "@/components/icons";
 import { trackEvent } from "@/lib/offline/events";
 
 type ModelViewerElement = HTMLElement & {
@@ -30,10 +32,12 @@ declare module "react" {
   }
 }
 
+type Mode = "3d" | "photo";
+
 /**
- * 3D + AR view of a dish using Google's <model-viewer>.
- * The web component is imported on the client only. If the model fails to
- * load (or JS/WebGL is unavailable) the dish photo is shown instead.
+ * The dish stage: 3D + AR view using Google's <model-viewer>, with a 3D / Photo /
+ * On my table switch. The web component is imported on the client only. If the model
+ * fails to load (or JS/WebGL is unavailable) the dish photo is shown instead.
  */
 export function DishViewer({
   restaurantId,
@@ -43,6 +47,8 @@ export function DishViewer({
   usdz,
   poster,
   photo,
+  backHref,
+  widthCm,
 }: {
   restaurantId: string;
   dishId: string;
@@ -51,13 +57,17 @@ export function DishViewer({
   usdz?: string;
   poster?: string;
   photo?: string;
+  backHref: string;
+  widthCm?: number | null;
 }) {
   const ref = useRef<ModelViewerElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(!glb);
   const [canAR, setCanAR] = useState(false);
+  const [mode, setMode] = useState<Mode>(glb ? "3d" : "photo");
 
   useEffect(() => {
+    if (!glb) return;
     let cancelled = false;
     import("@google/model-viewer")
       .then(() => !cancelled && setReady(true))
@@ -65,7 +75,7 @@ export function DishViewer({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [glb]);
 
   useEffect(() => {
     const el = ref.current;
@@ -98,53 +108,113 @@ export function DishViewer({
   }, [ready, restaurantId, dishId]);
 
   const launchAR = () => {
+    setMode("3d");
     void trackEvent(restaurantId, "ar_launch", { dishId });
     void ref.current?.activateAR?.();
   };
 
-  if (failed || !ready) {
-    return (
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-900">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {photo && <img src={photo} alt={name} className="h-full w-full object-cover" />}
-        {!failed && (
-          <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs text-white">
-            Loading 3D…
-          </span>
-        )}
-      </div>
-    );
-  }
+  const has3d = Boolean(glb) && !failed;
+  const showPhoto = mode === "photo" || !has3d || !ready;
 
   return (
-    <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-900">
-      <model-viewer
-        ref={ref}
-        src={glb}
-        ios-src={usdz}
-        poster={poster ?? photo}
-        alt={`3D model of ${name}`}
-        ar
-        ar-modes="webxr scene-viewer quick-look"
-        camera-controls
-        touch-action="pan-y"
-        shadow-intensity="1"
-        auto-rotate
-        style={{ width: "100%", height: "100%" }}
-      >
-        <button
-          slot="ar-button"
-          onClick={launchAR}
-          className="absolute bottom-3 right-3 rounded-full bg-black px-4 py-2 text-sm font-semibold text-white shadow"
+    <div className="relative h-[430px] w-full overflow-hidden bg-stage">
+      {has3d && ready && (
+        <model-viewer
+          ref={ref}
+          src={glb}
+          ios-src={usdz}
+          poster={poster ?? photo}
+          alt={`3D model of ${name}`}
+          ar
+          ar-modes="webxr scene-viewer quick-look"
+          camera-controls
+          touch-action="pan-y"
+          shadow-intensity="1"
+          auto-rotate
+          style={{ width: "100%", height: "100%", backgroundColor: "transparent" }}
         >
-          View on your table
-        </button>
-      </model-viewer>
-      {!canAR && (
-        <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs text-white">
-          Drag to rotate
+          {/* Hide model-viewer's own AR button; "On my table" below launches AR. */}
+          <span slot="ar-button" style={{ display: "none" }} />
+        </model-viewer>
+      )}
+
+      {showPhoto && (
+        <div className="absolute inset-0 bg-stage">
+          {photo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} alt={name} className="h-full w-full object-cover" />
+          )}
+          {has3d && !ready && (
+            <span className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-small text-cream">
+              Getting the 3D view ready…
+            </span>
+          )}
+        </div>
+      )}
+
+      <Link
+        href={backHref}
+        aria-label="Back to the menu"
+        className="absolute left-4 top-[max(16px,env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center rounded-full bg-charcoal/80 text-cream backdrop-blur"
+      >
+        <ArrowLeft size={20} />
+      </Link>
+
+      {widthCm ? (
+        <span className="absolute right-4 top-[max(20px,env(safe-area-inset-top))] inline-flex h-9 items-center gap-1.5 rounded-full bg-charcoal/80 px-3 text-small font-medium text-cream backdrop-blur">
+          <Ruler size={16} className="text-plantain" />
+          Real size: {widthCm} cm wide
         </span>
+      ) : null}
+
+      {has3d && mode === "3d" && ready && (
+        <p className="pointer-events-none absolute inset-x-0 bottom-[76px] text-center text-small text-dark-muted">
+          Drag to spin · pinch to zoom
+        </p>
+      )}
+
+      {has3d && (
+        <div
+          role="tablist"
+          aria-label="How to view this dish"
+          className="absolute inset-x-4 bottom-4 flex h-12 rounded-full bg-charcoal/85 p-1 backdrop-blur"
+        >
+          <Segment active={mode === "3d"} onClick={() => setMode("3d")}>
+            3D
+          </Segment>
+          <Segment active={mode === "photo"} onClick={() => setMode("photo")}>
+            Photo
+          </Segment>
+          {canAR && (
+            <Segment active={false} onClick={launchAR}>
+              On my table
+            </Segment>
+          )}
+        </div>
       )}
     </div>
+  );
+}
+
+function Segment({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`flex-1 rounded-full text-body font-semibold ${
+        active ? "bg-plantain text-charcoal" : "text-dark-muted"
+      }`}
+    >
+      {children}
+    </button>
   );
 }

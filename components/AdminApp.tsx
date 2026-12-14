@@ -1,83 +1,104 @@
 "use client";
 
-import { liveQuery } from "dexie";
-import { useEffect, useState } from "react";
 import { OfflineBanner } from "@/components/OfflineBanner";
-import { demoMenu } from "@/data/demo-menu";
-import { ownerDb, saveDish } from "@/lib/offline/db";
+import { Plus } from "@/components/icons";
+import { OwnerShell } from "@/components/owner/BottomNav";
+import { saveDish } from "@/lib/offline/db";
+import { useDishAssets, useDishes, useOutbox } from "@/lib/offline/useOwnerData";
 import { useOwnerStore } from "@/lib/offline/useOwnerStore";
 import { formatPrice, type Dish } from "@/lib/types";
 
 /** Owner dish list. Tapping a dish opens its own edit page at /admin/dish?id=… */
 export function AdminApp() {
   useOwnerStore();
-  const [dishes, setDishes] = useState<Dish[] | null>(null);
-
-  useEffect(() => {
-    const sub = liveQuery(() =>
-      ownerDb.dishes
-        .orderBy("sort_order")
-        .filter((d) => !d.deleted_at)
-        .toArray(),
-    ).subscribe({ next: setDishes });
-    return () => sub.unsubscribe();
-  }, []);
+  const dishes = useDishes();
+  const { glb } = useDishAssets();
+  const outbox = useOutbox();
 
   const toggleSoldOut = (d: Dish) => saveDish({ ...d, sold_out: !d.sold_out });
 
   return (
-    <>
-      <OfflineBanner />
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-24">
-        <header className="flex items-center justify-between py-4">
-          <div>
-            <h1 className="text-2xl font-bold">{demoMenu.restaurant.name}</h1>
-            <p className="text-sm text-neutral-500">Menu manager · works offline</p>
-          </div>
-          <a
-            href={`/r/${demoMenu.restaurant.slug}`}
-            className="rounded-full border border-neutral-300 px-3 py-1 text-sm dark:border-neutral-700"
-          >
-            View menu
-          </a>
-        </header>
-
-        {dishes === null ? (
-          <p className="text-neutral-500">Loading…</p>
-        ) : (
-          <ul className="space-y-3">
-            {dishes.map((d) => (
-              <li
-                key={d.id}
-                className="flex items-center gap-3 rounded-2xl border border-neutral-200 p-3 dark:border-neutral-800"
-              >
-                <a href={`/admin/dish?id=${d.id}`} className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">{d.name || "Untitled dish"}</div>
-                  <div className="text-sm text-neutral-500">
-                    {formatPrice(d.price_kobo)} · {d.category} · Edit →
-                  </div>
-                </a>
-                <button
-                  onClick={() => toggleSoldOut(d)}
-                  className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold ${
-                    d.sold_out ? "bg-red-100 text-red-700" : "bg-green-100 text-green-800"
-                  }`}
-                  aria-pressed={d.sold_out}
-                >
-                  {d.sold_out ? "Sold out" : "Available"}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
+    <OwnerShell active="dishes">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-h1 font-extrabold">Dishes</h1>
         <a
           href="/admin/dish"
-          className="fixed bottom-6 left-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full bg-foreground py-3 text-center font-semibold text-background shadow-lg"
+          className="inline-flex h-11 items-center gap-1.5 rounded-[14px] bg-jollof px-4 font-semibold text-white"
         >
-          + Add dish
+          <Plus size={18} />
+          Add dish
         </a>
-      </main>
-    </>
+      </header>
+
+      <div className="mt-4">
+        <OfflineBanner />
+      </div>
+
+      {dishes === null ? (
+        <p className="mt-6 text-muted">Loading your dishes…</p>
+      ) : dishes.length === 0 ? (
+        <p className="mt-6 text-muted">No dishes yet. Add your first one.</p>
+      ) : (
+        <ul className="mt-4 overflow-hidden rounded-[20px] border border-line bg-white">
+          {dishes.map((d) => {
+            const waiting = outbox.rowIds.has(d.id);
+            const status = waiting
+              ? { text: "Waiting to upload", cls: "text-warn" }
+              : glb.has(d.id)
+                ? { text: "3D ready", cls: "text-basil" }
+                : { text: "Photo only", cls: "text-muted" };
+            return (
+              <li key={d.id} className="flex items-center gap-3 border-b border-line p-3 last:border-b-0">
+                <a href={`/admin/dish?id=${d.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                  <span
+                    aria-hidden
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-cream font-display text-h4 font-extrabold text-jollof"
+                  >
+                    {(d.name.trim()[0] ?? "?").toUpperCase()}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={`block truncate font-semibold ${d.sold_out ? "text-muted" : ""}`}>
+                      {d.name || "Untitled dish"}
+                    </span>
+                    <span className="block truncate text-small text-muted">
+                      {formatPrice(d.price_kobo)} · {d.category}
+                    </span>
+                    <span className={`block text-small font-medium ${status.cls}`}>{status.text}</span>
+                  </span>
+                </a>
+                <Switch
+                  on={!d.sold_out}
+                  label={d.sold_out ? `${d.name} is sold out` : `${d.name} is available`}
+                  onToggle={() => toggleSoldOut(d)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-3 text-small text-muted">Switch off a dish when it sells out today.</p>
+    </OwnerShell>
+  );
+}
+
+function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={onToggle}
+      className="flex h-11 w-14 shrink-0 items-center justify-center"
+    >
+      <span
+        className={`relative h-7 w-12 rounded-full transition-colors ${on ? "bg-basil" : "bg-dark-muted"}`}
+      >
+        <span
+          className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left] ${
+            on ? "left-[22px]" : "left-0.5"
+          }`}
+        />
+      </span>
+    </button>
   );
 }

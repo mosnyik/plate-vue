@@ -13,9 +13,14 @@ const revision =
 const pages = [
   // "/" redirects to the menu; it is not precached (a redirect can't be), the menu below is.
   "/admin",
+  "/admin/dishes",
+  "/admin/qr",
+  "/admin/settings",
   "/admin/dish", // one page serves every dish: ?id= is ignored when matching (see app/sw.ts)
   ...demoMenus.flatMap((m) => [
     `/r/${m.restaurant.slug}`,
+    `/r/${m.restaurant.slug}/menu`,
+    `/r/${m.restaurant.slug}/picks`,
     `/api/menu/${m.restaurant.slug}`,
     ...m.dishes.map((d) => `/r/${m.restaurant.slug}/d/${d.id}`),
   ]),

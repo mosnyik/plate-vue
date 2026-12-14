@@ -17,7 +17,7 @@ export async function getMenu(slug: string): Promise<Menu | null> {
 
   const { data: restaurant, error } = await supabase
     .from("restaurants")
-    .select("id, name, slug, currency")
+    .select("*")
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;

@@ -1,11 +1,13 @@
-# Visual Menu (prototype)
+# Platevue (prototype)
 
 A restaurant menu where diners can see each dish in 3D and place it on their table in AR, and
 owners can update the menu from their phone. It's built to work offline first. Both sides are
 mobile-first web apps (PWA) in one Next.js project.
 
-- **Diner:** scan the restaurant's single QR code → `/r/<slug>` → tap a dish → 3D view → "View on your table" (AR).
-- **Owner:** `/admin` lists dishes (tap to toggle sold out) → each dish opens its own edit page at `/admin/dish?id=…` (`/admin/dish` adds a new one). Changes are saved on the phone first and sync when online.
+- **Diner:** scan the restaurant's single QR code → `/r/<slug>` (welcome) → `/r/<slug>/menu` → tap a dish → 3D view → "On my table" (AR). "My picks" (`/r/<slug>/picks`) keeps chosen dishes on the phone to show the waiter.
+- **Owner:** `/admin` (Today), `/admin/dishes` (list, sold-out switch), `/admin/dish?id=…` (edit; `/admin/dish` adds a new one), `/admin/qr`, `/admin/settings`. Changes are saved on the phone first and sync when online.
+
+Brand tokens (colours, type scale) live in `app/globals.css`; fonts are self-hosted in `app/fonts/`; the logo is `components/Logo.tsx`.
 
 Demo restaurant: **Demo Grill** (`demo-grill`) with Burger, Milkshake and Arabian tea (placeholder prices and models).
 
@@ -32,15 +34,20 @@ To try AR on a phone you need HTTPS. Easiest: deploy to Vercel, or tunnel your l
 ```
 app/
   page.tsx                    redirects / to the diner menu (/r/demo-grill)
-  r/[slug]/page.tsx           diner menu (server-rendered, prerendered for demo-grill)
+  r/[slug]/page.tsx           diner welcome (QR landing)
+  r/[slug]/menu/page.tsx      diner menu (server-rendered, prerendered for demo-grill)
   r/[slug]/d/[dishId]/page.tsx dish page with 3D/AR viewer
-  admin/page.tsx              owner dish list (client-only over IndexedDB)
+  r/[slug]/picks/page.tsx     my picks + "show to waiter" (localStorage)
+  admin/page.tsx              owner Today screen
+  admin/dishes/page.tsx       owner dish list (client-only over IndexedDB)
+  admin/qr/page.tsx           QR code, printable table cards, share link
+  admin/settings/page.tsx     restaurant, sync and storage status
   admin/dish/page.tsx         owner edit page, /admin/dish?id=<uuid> (no id = new dish)
   api/menu/[slug]/route.ts    menu JSON
   api/events/route.ts         diner analytics batch endpoint (stub: logs)
   serwist/[path]/route.ts     builds + serves the service worker at /serwist/sw.js
   sw.ts                       service worker source (caching rules)
-  manifest.ts                 web app manifest ("Visual Menu")
+  manifest.ts                 web app manifest ("Platevue")
   ~offline/page.tsx           fallback page when offline and not cached
 components/
   DishViewer.tsx              <model-viewer> wrapper (client-only), photo fallback, AR button
@@ -58,6 +65,7 @@ lib/
   offline/events.ts           diner event queue → POST /api/events in batches
 data/demo-menu.ts             the 3 demo dishes (used until Supabase is set up)
 supabase/migrations/0001_init.sql  tables + row level security
+supabase/migrations/0002_dish_details.sql  optional dish/restaurant details (heat, serves, …)
 supabase/seed.sql             Demo Grill + 3 dishes
 scripts/generate-qr.mjs       one QR code per restaurant (PNG + SVG)
 scripts/generate-placeholder-models.mjs  writes the placeholder GLBs
