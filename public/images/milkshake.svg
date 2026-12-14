@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs><radialGradient id="g" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#f8bbd0"/><stop offset="1" stop-color="#ad1457"/></radialGradient></defs>
+  <rect width="600" height="600" fill="url(#g)"/>
+  <ellipse cx="300" cy="470" rx="190" ry="28" fill="#000" opacity=".12"/>
+  <rect x="292" y="90" width="14" height="140" rx="6" fill="#e53935"/><path d="M210 200 Q300 140 390 200 Z" fill="#fff"/><path d="M215 200 L385 200 L355 450 L245 450 Z" fill="#f6e7c8"/>
+  <text x="300" y="560" text-anchor="middle" font-family="system-ui,sans-serif" font-size="40" font-weight="700" fill="#fff" opacity=".9">Milkshake</text>
+</svg>

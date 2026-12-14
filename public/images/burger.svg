@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs><radialGradient id="g" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#ffcc80"/><stop offset="1" stop-color="#e65100"/></radialGradient></defs>
+  <rect width="600" height="600" fill="url(#g)"/>
+  <ellipse cx="300" cy="470" rx="190" ry="28" fill="#000" opacity=".12"/>
+  <rect x="140" y="390" width="320" height="60" rx="20" fill="#d08a3c"/><rect x="130" y="355" width="340" height="40" rx="14" fill="#5a3520"/><rect x="125" y="340" width="350" height="18" rx="6" fill="#f2b705"/><rect x="125" y="320" width="350" height="22" rx="10" fill="#4caf50"/><path d="M140 320 Q300 140 460 320 Z" fill="#d9953f"/>
+  <text x="300" y="560" text-anchor="middle" font-family="system-ui,sans-serif" font-size="40" font-weight="700" fill="#fff" opacity=".9">Burger</text>
+</svg>
