@@ -32,5 +32,7 @@ const pages = [
 export const { generateStaticParams, GET } = createSerwistRoute({
   swSrc: "app/sw.ts",
   useNativeEsbuild: true,
+  // 3D models are saved when first opened (see app/sw.ts), not all at install.
+  globIgnores: ["**/node_modules/**/*", "public/models/**/*"],
   additionalPrecacheEntries: pages.map((url) => ({ url, revision })),
 });

@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { picksTotal, usePicks, type PickableDish } from "@/lib/picks";
-import { formatPrice } from "@/lib/types";
+import { formatPrice, type Charge } from "@/lib/types";
 
 /** Floating "My picks" bar. Only shows once the diner has picked something. */
 export function PicksBar({
   slug,
   currency,
+  charges,
   dishes,
 }: {
   slug: string;
   currency: string;
+  charges?: Charge[] | null;
   dishes: PickableDish[];
 }) {
   const { picks, count } = usePicks(slug);
@@ -26,8 +28,11 @@ export function PicksBar({
           {count}
         </span>
         <span className="flex-1 text-lead font-semibold">My picks</span>
-        <span className="text-lead font-semibold">
+        <span className="text-right text-lead font-semibold leading-tight">
           {formatPrice(picksTotal(picks.items, dishes), currency)}
+          {charges?.length ? (
+            <span className="block text-small font-medium">+ taxes and charges</span>
+          ) : null}
         </span>
       </Link>
     </div>

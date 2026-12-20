@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Minus, Plus } from "@/components/icons";
+import { ChargesNote } from "@/components/diner/ChargesNote";
+import { chargeLines } from "@/lib/charges";
 import { pickLines, picksTotal, usePicks } from "@/lib/picks";
 import { assetOf, formatPrice, type MenuDish, type Restaurant } from "@/lib/types";
 
@@ -13,7 +15,26 @@ export function MyPicks({ restaurant, dishes }: { restaurant: Restaurant; dishes
   const menuHref = `/r/${restaurant.slug}/menu`;
 
   const picked = pickLines(picks.items, dishes);
-  const total = formatPrice(picksTotal(picks.items, dishes), restaurant.currency);
+  const subtotal = picksTotal(picks.items, dishes);
+  const charges = chargeLines(subtotal, restaurant.charges);
+  const total = formatPrice(
+    charges.reduce((sum, c) => sum + c.amount, subtotal),
+    restaurant.currency,
+  );
+  // Shown above the total, both here and to the waiter.
+  const breakdown = charges.length > 0 && (
+    <dl className="space-y-1 text-body">
+      {[
+        { label: "Subtotal", amount: subtotal },
+        ...charges.map((c) => ({ label: `${c.name} (${c.percent}%)`, amount: c.amount })),
+      ].map(({ label, amount }) => (
+        <div key={label} className="flex items-baseline justify-between gap-3">
+          <dt>{label}</dt>
+          <dd>{formatPrice(amount, restaurant.currency)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 
   if (showing && picked.length > 0) {
     return (
@@ -37,9 +58,12 @@ export function MyPicks({ restaurant, dishes }: { restaurant: Restaurant; dishes
               <p className="mt-1 whitespace-pre-wrap text-lead">{picks.note}</p>
             </div>
           )}
-          <div className="mt-6 flex items-baseline justify-between border-t border-line pt-4">
-            <span className="text-lead font-medium">Total</span>
-            <span className="font-display text-h2 font-extrabold text-jollof">{total}</span>
+          <div className="mt-6 space-y-3 border-t border-line pt-4">
+            {breakdown}
+            <div className="flex items-baseline justify-between">
+              <span className="text-lead font-medium">Total</span>
+              <span className="font-display text-h2 font-extrabold text-jollof">{total}</span>
+            </div>
           </div>
         </div>
         <button
@@ -134,10 +158,15 @@ export function MyPicks({ restaurant, dishes }: { restaurant: Restaurant; dishes
             Your picks stay on this phone. Nothing is sent until you tell the waiter.
           </p>
 
-          <div className="mt-5 flex items-baseline justify-between">
-            <span className="text-lead text-dark-muted">Total</span>
-            <span className="font-display text-h3 font-extrabold text-plantain">{total}</span>
-          </div>
+          <section className="mt-5 space-y-3 rounded-[20px] bg-surface-1 p-4 text-dark-muted">
+            <h2 className="text-lead font-extrabold text-cream">Order summary</h2>
+            {breakdown}
+            <div className="flex items-baseline justify-between">
+              <span className="text-lead">Total</span>
+              <span className="font-display text-h3 font-extrabold text-plantain">{total}</span>
+            </div>
+            <ChargesNote charges={restaurant.charges} />
+          </section>
 
           <button
             onClick={() => setShowing(true)}

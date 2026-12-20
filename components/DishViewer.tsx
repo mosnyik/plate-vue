@@ -131,7 +131,8 @@ export function DishViewer({
           touch-action="pan-y"
           shadow-intensity="1"
           auto-rotate
-          style={{ width: "100%", height: "100%", backgroundColor: "transparent" }}
+          // Leaves room for the buttons, so they don't cover the base of tall bottles.
+          style={{ width: "100%", height: "calc(100% - 84px)", backgroundColor: "transparent" }}
         >
           {/* Hide model-viewer's own AR button; "On my table" below launches AR. */}
           <span slot="ar-button" style={{ display: "none" }} />

@@ -49,7 +49,7 @@ const runtimeCaching: RuntimeCaching[] = [
       cacheName: "models",
       plugins: [
         new CacheableResponsePlugin({ statuses: [0, 200] }),
-        new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 30 * DAY }),
+        new ExpirationPlugin({ maxEntries: 150, maxAgeSeconds: 30 * DAY }),
       ],
     }),
   },

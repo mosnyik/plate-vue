@@ -1,4 +1,6 @@
+import charges from "@/data/charges.json";
 import cilantroItems from "@/data/cilantro-maitama.json";
+import drinkCategories from "@/data/drink-categories.json";
 import tkmallItems from "@/data/tkmall-lounge.json";
 import type { Menu, Restaurant } from "@/lib/types";
 
@@ -50,6 +52,8 @@ export const demoMenu = menuOf(
     slug: "cilantro",
     currency: "NGN",
     area: "Maitama, Abuja",
+    drink_categories: drinkCategories.cilantro,
+    charges: charges.cilantro,
   },
   cilantroItems,
 );
@@ -61,6 +65,8 @@ const tkmallMenu = menuOf(
     slug: "tkmall-lounge",
     currency: "NGN",
     area: "Kubwa, Abuja",
+    drink_categories: drinkCategories["tkmall-lounge"],
+    charges: charges["tkmall-lounge"],
   },
   tkmallItems,
 );

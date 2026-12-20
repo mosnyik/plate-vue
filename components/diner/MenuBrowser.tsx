@@ -1,30 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChargesNote } from "@/components/diner/ChargesNote";
 import { PicksBar } from "@/components/diner/PicksBar";
 import { StatusPill } from "@/components/diner/StatusPill";
-import { Search } from "@/components/icons";
+import { ChevronRight, Grid, Search } from "@/components/icons";
+import { menuCategories, type MenuCategory, type SectionId } from "@/lib/categories";
 import { assetOf, priceLabel, type MenuDish, type Restaurant } from "@/lib/types";
+import { setHash, useHash } from "@/lib/useHash";
 
-const ALL = "All";
+const SECTIONS: { id: SectionId; label: string }[] = [
+  { id: "food", label: "Food" },
+  { id: "drinks", label: "Drinks" },
+];
 
-/** Diner menu: search, category chips and dish cards. Data comes prerendered from the server. */
+/**
+ * Diner menu: Food / Drinks, then sub-category tiles, then that sub-category's dishes.
+ * Search looks through everything. Data comes prerendered from the server.
+ */
 export function MenuBrowser({ restaurant, dishes }: { restaurant: Restaurant; dishes: MenuDish[] }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState(ALL);
+  const hash = useHash();
 
-  const categories = useMemo(
-    () => [ALL, ...Array.from(new Set(dishes.map((d) => d.category)))],
-    [dishes],
-  );
+  const categories = useMemo(() => menuCategories(restaurant, dishes), [restaurant, dishes]);
+  const sections = SECTIONS.filter((s) => categories.some((c) => c.section === s.id));
+
+  // The hash is a sub-category (#soups) or a section (#drinks); anything else opens the first section.
+  const opened = categories.find((c) => c.slug === hash);
+  const section =
+    opened?.section ?? sections.find((s) => s.id === hash)?.id ?? sections[0]?.id ?? "food";
+  const siblings = categories.filter((c) => c.section === section);
+  // No point showing a single tile: go straight to its dishes.
+  const current = opened ?? (siblings.length === 1 ? siblings[0] : undefined);
+  const next = current && siblings[siblings.indexOf(current) + 1];
 
   const q = query.trim().toLowerCase();
-  const shown = dishes.filter(
-    (d) =>
-      (category === ALL || d.category === category) &&
-      (!q || d.name.toLowerCase().includes(q) || d.description.toLowerCase().includes(q)),
-  );
+  const results = q
+    ? dishes.filter((d) =>
+        [d.name, d.description, d.category].some((text) => text.toLowerCase().includes(q)),
+      )
+    : [];
+
+  const open = (to: string, mode: "push" | "replace") => {
+    setHash(to, mode);
+    window.scrollTo(0, 0);
+  };
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 pb-28">
@@ -41,51 +62,214 @@ export function MenuBrowser({ restaurant, dishes }: { restaurant: Restaurant; di
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search dishes"
+            placeholder={sections.length > 1 ? "Search food and drinks" : "Search the menu"}
             className="h-full flex-1 bg-transparent text-body text-cream outline-none placeholder:text-dark-faint"
           />
         </label>
 
-        <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4" role="tablist">
-          {categories.map((c) => {
-            const active = c === category;
-            return (
+        {!q && sections.length > 1 && (
+          <div
+            role="group"
+            aria-label="Menu section"
+            className="mt-3 flex gap-1 rounded-[14px] bg-surface-2 p-1"
+          >
+            {sections.map((s) => (
               <button
-                key={c}
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCategory(c)}
-                className={`h-11 shrink-0 rounded-full px-4 text-body font-medium ${
-                  active ? "bg-cream text-charcoal" : "border border-surface-4 text-dark-muted"
+                key={s.id}
+                aria-pressed={s.id === section}
+                onClick={() => open(s.id, "replace")}
+                className={`h-11 flex-1 rounded-[10px] text-body font-semibold ${
+                  s.id === section ? "bg-cream text-charcoal" : "text-dark-muted"
                 }`}
               >
-                {c}
+                {s.label}
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
+
+        {!q && current && siblings.length > 1 && (
+          <CategoryChips
+            categories={siblings}
+            current={current}
+            onSelect={(c) => open(c.slug, "replace")}
+            onBrowse={() => open(section, "push")}
+          />
+        )}
       </header>
 
-      {shown.length === 0 ? (
-        <p className="px-6 pt-10 text-center text-body text-dark-muted">
-          Nothing matches that. Try another word.
-        </p>
+      <ChargesNote charges={restaurant.charges} className="px-4 pb-3 pt-1" />
+
+      {q ? (
+        results.length === 0 ? (
+          <p className="px-6 pt-10 text-center text-body text-dark-muted">
+            Nothing matches that. Try another word.
+          </p>
+        ) : (
+          <DishList dishes={results} restaurant={restaurant} showCategory />
+        )
+      ) : current ? (
+        <>
+          <div className="flex items-baseline justify-between gap-3 px-4 pb-3 pt-2">
+            <h2 className="text-h4 font-extrabold">{current.name}</h2>
+            <span className="shrink-0 text-small text-dark-faint">{countLabel(current)}</span>
+          </div>
+          <DishList dishes={current.dishes} restaurant={restaurant} />
+          {next && (
+            <div className="px-4 pt-4">
+              <button
+                onClick={() => open(next.slug, "replace")}
+                className="flex min-h-14 w-full items-center justify-between gap-3 rounded-[16px] border border-surface-4 px-4 py-2 text-left text-body font-semibold active:scale-[0.99]"
+              >
+                <span>
+                  <span className="font-medium text-dark-faint">Next: </span>
+                  {next.name}
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-plantain" />
+              </button>
+            </div>
+          )}
+        </>
       ) : (
-        <ul className="space-y-3 px-4 pt-2">
-          {shown.map((d) => (
-            <li key={d.id}>
-              <DishCard dish={d} slug={restaurant.slug} currency={restaurant.currency} />
+        <ul className="grid grid-cols-2 gap-3 px-4 pt-2">
+          {siblings.map((c) => (
+            <li key={c.slug}>
+              <CategoryTile category={c} onOpen={() => open(c.slug, "push")} />
             </li>
           ))}
         </ul>
       )}
 
-      <PicksBar slug={restaurant.slug} currency={restaurant.currency} dishes={dishes} />
+      <PicksBar
+        slug={restaurant.slug}
+        currency={restaurant.currency}
+        charges={restaurant.charges}
+        dishes={dishes}
+      />
     </main>
   );
 }
 
-function DishCard({ dish, slug, currency }: { dish: MenuDish; slug: string; currency: string }) {
+const countLabel = ({ dishes }: MenuCategory) =>
+  `${dishes.length} ${dishes.length === 1 ? "item" : "items"}`;
+
+function CategoryTile({ category, onOpen }: { category: MenuCategory; onOpen: () => void }) {
+  const photo = category.dishes.map((d) => assetOf(d, "photo")).find(Boolean);
+  // "Chinese Dining - Rice" reads better as "Rice" with "Chinese Dining" above it.
+  const [title, parent] = category.name.split(" - ").reverse();
+  return (
+    <button
+      onClick={onOpen}
+      className="flex h-full w-full flex-col overflow-hidden rounded-[20px] bg-surface-1 text-left active:scale-[0.99]"
+    >
+      <span className="relative block aspect-[16/10] w-full bg-surface-4">
+        {photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+      </span>
+      <span className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
+        {parent && <span className="text-small text-dark-muted">{parent}</span>}
+        <span className="text-body font-semibold leading-snug">{title}</span>
+        <span className="mt-0.5 text-small text-dark-faint">{countLabel(category)}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Hop between sub-categories without going back to the tiles. */
+function CategoryChips({
+  categories,
+  current,
+  onSelect,
+  onBrowse,
+}: {
+  categories: MenuCategory[];
+  current: MenuCategory;
+  onSelect: (c: MenuCategory) => void;
+  onBrowse: () => void;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const chip = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row.current || !chip) return;
+    const rowBox = row.current.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    row.current.scrollLeft +=
+      chipBox.left + chipBox.width / 2 - (rowBox.left + rowBox.width / 2);
+  }, [current.slug]);
+
+  return (
+    <div className="mt-3 flex items-center gap-2">
+      <button
+        onClick={onBrowse}
+        aria-label="All categories"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-plantain"
+      >
+        <Grid size={18} />
+      </button>
+      <div
+        ref={row}
+        role="group"
+        aria-label="Categories"
+        className="no-scrollbar -mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pr-4"
+      >
+        {categories.map((c) => {
+          const active = c === current;
+          return (
+            <button
+              key={c.slug}
+              aria-pressed={active}
+              onClick={() => onSelect(c)}
+              className={`h-11 shrink-0 rounded-full px-4 text-body font-medium ${
+                active ? "bg-cream text-charcoal" : "border border-surface-4 text-dark-muted"
+              }`}
+            >
+              {c.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function DishList({
+  dishes,
+  restaurant,
+  showCategory,
+}: {
+  dishes: MenuDish[];
+  restaurant: Restaurant;
+  showCategory?: boolean;
+}) {
+  return (
+    <ul className="space-y-3 px-4">
+      {dishes.map((d) => (
+        <li key={d.id}>
+          <DishCard
+            dish={d}
+            slug={restaurant.slug}
+            currency={restaurant.currency}
+            showCategory={showCategory}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function DishCard({
+  dish,
+  slug,
+  currency,
+  showCategory,
+}: {
+  dish: MenuDish;
+  slug: string;
+  currency: string;
+  showCategory?: boolean;
+}) {
   const photo = assetOf(dish, "photo");
   const has3d = Boolean(assetOf(dish, "glb"));
   return (
@@ -107,6 +291,7 @@ function DishCard({ dish, slug, currency }: { dish: MenuDish; slug: string; curr
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col py-0.5">
+        {showCategory && <p className="truncate text-small text-dark-muted">{dish.category}</p>}
         <h3 className="truncate font-sans text-lead font-semibold tracking-normal">{dish.name}</h3>
         <p className="mt-0.5 line-clamp-2 text-small text-dark-faint">{dish.description}</p>
         <div className="mt-auto flex items-center justify-between pt-2">

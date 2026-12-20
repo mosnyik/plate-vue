@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToPicks } from "@/components/diner/AddToPicks";
+import { ChargesNote } from "@/components/diner/ChargesNote";
 import { PicksBar } from "@/components/diner/PicksBar";
 import { DinerSkeleton } from "@/components/diner/Skeleton";
 import { DishOptionProvider, DishOptionViewer } from "@/components/diner/DishOption";
 import { Clock, Flame, Users } from "@/components/icons";
 import { TrackView } from "@/components/TrackView";
 import { demoMenus } from "@/data/demo-menu";
+import { categorySlug } from "@/lib/categories";
 import { getMenu } from "@/lib/menu";
 import { assetOf, priceLabel } from "@/lib/types";
 
@@ -67,7 +69,7 @@ async function DishContent({ params }: Pick<PageProps<"/r/[slug]/d/[dishId]">, "
           usdz={assetOf(dish, "usdz")}
           poster={assetOf(dish, "poster")}
           photo={assetOf(dish, "photo")}
-          backHref={`/r/${restaurant.slug}/menu`}
+          backHref={`/r/${restaurant.slug}/menu#${encodeURIComponent(categorySlug(dish.category))}`}
           widthCm={dish.width_cm}
         />
 
@@ -76,6 +78,7 @@ async function DishContent({ params }: Pick<PageProps<"/r/[slug]/d/[dishId]">, "
           <p className="mt-1 text-h4 font-semibold text-plantain">
             {priceLabel(dish, restaurant.currency)}
           </p>
+          <ChargesNote charges={restaurant.charges} className="mt-1" />
           {dish.description && (
             <p className="mt-3 text-body leading-relaxed text-dark-muted">{dish.description}</p>
           )}
@@ -116,6 +119,7 @@ async function DishContent({ params }: Pick<PageProps<"/r/[slug]/d/[dishId]">, "
       <PicksBar
         slug={restaurant.slug}
         currency={restaurant.currency}
+        charges={restaurant.charges}
         // Only what the total needs: this list is repeated in every dish page.
         dishes={dishes.map(({ id, price_kobo, variants }) => ({
           id,

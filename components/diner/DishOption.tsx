@@ -24,14 +24,15 @@ export function DishOptionProvider({
 
 export const useDishOption = () => useContext(OptionContext);
 
-/** The dish stage, showing the chosen option's own photo when it has one. */
-export function DishOptionViewer({ photo, name, ...rest }: ComponentProps<typeof DishViewer>) {
+/** The dish stage, showing the chosen option's own photo and 3D model when it has one. */
+export function DishOptionViewer({ photo, glb, name, ...rest }: ComponentProps<typeof DishViewer>) {
   const { variant } = useDishOption();
   return (
     <DishViewer
       {...rest}
       name={variant ? `${name}, ${variant.label}` : name}
       photo={variant?.photo ?? photo}
+      glb={variant?.glb ?? glb}
     />
   );
 }

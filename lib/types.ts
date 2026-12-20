@@ -15,6 +15,8 @@ export interface DishVariant {
   price_kobo: number;
   /** This option's own photo. Falls back to the dish photo. */
   photo?: string | null;
+  /** This option's own 3D model. Falls back to the dish's model. */
+  glb?: string | null;
 }
 
 export interface Dish {
@@ -52,6 +54,16 @@ export interface Restaurant {
   area?: string | null;
   hours?: string | null;
   cover_url?: string | null;
+  /** Dish categories listed under Drinks on the menu; the rest are Food. Defaults to "Drinks". */
+  drink_categories?: string[] | null;
+  /** Added on top of the menu prices at the bill. */
+  charges?: Charge[] | null;
+}
+
+/** A tax or charge as a percentage of the menu prices. */
+export interface Charge {
+  name: string;
+  percent: number;
 }
 
 export interface MenuDish extends Dish {
