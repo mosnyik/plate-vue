@@ -73,7 +73,9 @@ async function WelcomeContent({ params }: Pick<PageProps<"/r/[slug]">, "params">
         </div>
 
         <p className="mt-5 text-lead text-dark-muted">
-          Spin any dish to see the size before you order.
+          {in3d > 0
+            ? "Spin any dish to see the size before you order."
+            : "See every dish before you order."}
         </p>
 
         <div className="mt-auto pt-8">

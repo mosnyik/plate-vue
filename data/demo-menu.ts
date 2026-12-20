@@ -1,12 +1,13 @@
-import items from "@/data/cilantro-maitama.json";
-import type { Menu, MenuDish } from "@/lib/types";
+import cilantroItems from "@/data/cilantro-maitama.json";
+import tkmallItems from "@/data/tkmall-lounge.json";
+import type { Menu, Restaurant } from "@/lib/types";
 
-// Menu from https://cilantrorestaurants.com/menu/abuja/maitama/ (20 Dec 2026).
+// Menus from https://cilantrorestaurants.com/menu/abuja/maitama/ and https://tkmallng.com
+// (both 20 Dec 2026).
 // Photo sources and licences: data/photo-credits.json.
 // After editing the JSON, run `pnpm seed:sql` to regenerate supabase/seed.sql.
 
 // Fixed IDs so the demo data matches supabase/seed.sql.
-export const DEMO_RESTAURANT_ID = "00000000-0000-4000-8000-000000000001";
 const UPDATED = "2026-12-20T00:00:00.000Z";
 
 interface SeedItem {
@@ -21,29 +22,47 @@ interface SeedItem {
   glb?: string;
 }
 
-const dishes: MenuDish[] = (items as SeedItem[]).map(({ photo, glb, variants, ...item }, i) => ({
-  ...item,
-  variants: variants ?? null,
-  restaurant_id: DEMO_RESTAURANT_ID,
-  sold_out: false,
-  sort_order: i + 1,
-  updated_at: UPDATED,
-  deleted_at: null,
-  assets: [
-    { id: `${item.id}-photo`, dish_id: item.id, kind: "photo", url: photo },
-    ...(glb ? [{ id: `${item.id}-glb`, dish_id: item.id, kind: "glb" as const, url: glb }] : []),
-  ],
-}));
+function menuOf(restaurant: Restaurant, items: SeedItem[]): Menu {
+  return {
+    restaurant,
+    dishes: items.map(({ photo, glb, variants, ...item }, i) => ({
+      ...item,
+      variants: variants ?? null,
+      restaurant_id: restaurant.id,
+      sold_out: false,
+      sort_order: i + 1,
+      updated_at: UPDATED,
+      deleted_at: null,
+      assets: [
+        { id: `${item.id}-photo`, dish_id: item.id, kind: "photo", url: photo },
+        ...(glb ? [{ id: `${item.id}-glb`, dish_id: item.id, kind: "glb" as const, url: glb }] : []),
+      ],
+    })),
+  };
+}
 
 // Prices are in kobo: 950000 kobo = ₦9,500.
-export const demoMenu: Menu = {
-  restaurant: {
-    id: DEMO_RESTAURANT_ID,
+/** The restaurant that "/" and the owner app open. */
+export const demoMenu = menuOf(
+  {
+    id: "00000000-0000-4000-8000-000000000001",
     name: "Cilantro",
     slug: "cilantro",
     currency: "NGN",
+    area: "Maitama, Abuja",
   },
-  dishes,
-};
+  cilantroItems,
+);
 
-export const demoMenus: Menu[] = [demoMenu];
+const tkmallMenu = menuOf(
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    name: "TK Mall Lounge",
+    slug: "tkmall-lounge",
+    currency: "NGN",
+    area: "Kubwa, Abuja",
+  },
+  tkmallItems,
+);
+
+export const demoMenus: Menu[] = [demoMenu, tkmallMenu];
