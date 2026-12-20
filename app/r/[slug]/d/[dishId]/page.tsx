@@ -4,12 +4,12 @@ import { Suspense } from "react";
 import { AddToPicks } from "@/components/diner/AddToPicks";
 import { PicksBar } from "@/components/diner/PicksBar";
 import { DinerSkeleton } from "@/components/diner/Skeleton";
-import { DishViewer } from "@/components/DishViewer";
+import { DishOptionProvider, DishOptionViewer } from "@/components/diner/DishOption";
 import { Clock, Flame, Users } from "@/components/icons";
 import { TrackView } from "@/components/TrackView";
 import { demoMenus } from "@/data/demo-menu";
 import { getMenu } from "@/lib/menu";
-import { assetOf, formatPrice } from "@/lib/types";
+import { assetOf, priceLabel } from "@/lib/types";
 
 export async function generateStaticParams() {
   return demoMenus.flatMap((m) =>
@@ -58,54 +58,71 @@ async function DishContent({ params }: Pick<PageProps<"/r/[slug]/d/[dishId]">, "
     <main className="mx-auto w-full max-w-md flex-1 pb-32">
       <TrackView restaurantId={restaurant.id} type="dish_open" dishId={dish.id} />
 
-      <DishViewer
-        restaurantId={restaurant.id}
-        dishId={dish.id}
-        name={dish.name}
-        glb={assetOf(dish, "glb")}
-        usdz={assetOf(dish, "usdz")}
-        poster={assetOf(dish, "poster")}
-        photo={assetOf(dish, "photo")}
-        backHref={`/r/${restaurant.slug}/menu`}
-        widthCm={dish.width_cm}
-      />
+      <DishOptionProvider variants={dish.variants}>
+        <DishOptionViewer
+          restaurantId={restaurant.id}
+          dishId={dish.id}
+          name={dish.name}
+          glb={assetOf(dish, "glb")}
+          usdz={assetOf(dish, "usdz")}
+          poster={assetOf(dish, "poster")}
+          photo={assetOf(dish, "photo")}
+          backHref={`/r/${restaurant.slug}/menu`}
+          widthCm={dish.width_cm}
+        />
 
-      <section className="px-5 pt-6">
-        <h1 className="text-h2 font-extrabold leading-tight">{dish.name}</h1>
-        <p className="mt-1 text-h4 font-semibold text-plantain">
-          {formatPrice(dish.price_kobo, restaurant.currency)}
-        </p>
-        {dish.description && (
-          <p className="mt-3 text-body leading-relaxed text-dark-muted">{dish.description}</p>
-        )}
-
-        {chips.length > 0 && (
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {chips.map((c) => (
-              <li
-                key={c.text}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-small font-medium text-dark-muted"
-              >
-                <span className="text-plantain">{c.icon}</span>
-                {c.text}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="mt-6">
-          <AddToPicks slug={restaurant.slug} dishId={dish.id} soldOut={dish.sold_out} />
-        </div>
-
-        {assetOf(dish, "glb") && (
-          <p className="mt-6 text-small text-dark-faint">
-            Spin it to see the size. “On my table” uses your camera to place the dish in front of
-            you at real size; the actual serving may vary slightly.
+        <section className="px-5 pt-6">
+          <h1 className="text-h2 font-extrabold leading-tight">{dish.name}</h1>
+          <p className="mt-1 text-h4 font-semibold text-plantain">
+            {priceLabel(dish, restaurant.currency)}
           </p>
-        )}
-      </section>
+          {dish.description && (
+            <p className="mt-3 text-body leading-relaxed text-dark-muted">{dish.description}</p>
+          )}
 
-      <PicksBar slug={restaurant.slug} currency={restaurant.currency} dishes={dishes} />
+          {chips.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {chips.map((c) => (
+                <li
+                  key={c.text}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-small font-medium text-dark-muted"
+                >
+                  <span className="text-plantain">{c.icon}</span>
+                  {c.text}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-6">
+            <AddToPicks
+              slug={restaurant.slug}
+              dishId={dish.id}
+              soldOut={dish.sold_out}
+              variants={dish.variants}
+              currency={restaurant.currency}
+            />
+          </div>
+
+          {assetOf(dish, "glb") && (
+            <p className="mt-6 text-small text-dark-faint">
+              Spin it to see the size. “On my table” uses your camera to place the dish in front of
+              you at real size; the actual serving may vary slightly.
+            </p>
+          )}
+        </section>
+      </DishOptionProvider>
+
+      <PicksBar
+        slug={restaurant.slug}
+        currency={restaurant.currency}
+        // Only what the total needs: this list is repeated in every dish page.
+        dishes={dishes.map(({ id, price_kobo, variants }) => ({
+          id,
+          price_kobo,
+          variants: variants?.map((v) => ({ label: v.label, price_kobo: v.price_kobo })),
+        }))}
+      />
     </main>
   );
 }

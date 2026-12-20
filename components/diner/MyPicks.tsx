@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Minus, Plus } from "@/components/icons";
-import { picksTotal, usePicks } from "@/lib/picks";
+import { pickLines, picksTotal, usePicks } from "@/lib/picks";
 import { assetOf, formatPrice, type MenuDish, type Restaurant } from "@/lib/types";
 
 /** The diner's picks, and a big "show to waiter" card. Nothing is sent anywhere. */
@@ -12,9 +12,7 @@ export function MyPicks({ restaurant, dishes }: { restaurant: Restaurant; dishes
   const [showing, setShowing] = useState(false);
   const menuHref = `/r/${restaurant.slug}/menu`;
 
-  const picked = dishes
-    .filter((d) => picks.items[d.id])
-    .map((d) => ({ dish: d, qty: picks.items[d.id] }));
+  const picked = pickLines(picks.items, dishes);
   const total = formatPrice(picksTotal(picks.items, dishes), restaurant.currency);
 
   if (showing && picked.length > 0) {
@@ -23,9 +21,13 @@ export function MyPicks({ restaurant, dishes }: { restaurant: Restaurant; dishes
         <div className="flex-1 rounded-[24px] bg-cream p-6 text-charcoal">
           <p className="text-body text-muted">For the waiter · {restaurant.name}</p>
           <ul className="mt-5 space-y-3">
-            {picked.map(({ dish, qty }) => (
-              <li key={dish.id} className="font-display text-h2 font-extrabold leading-tight">
+            {picked.map(({ dish, qty, key, variant }) => (
+              <li key={key} className="font-display text-h2 font-extrabold leading-tight">
                 {qty} × {dish.name}
+                {/* Section too: some names repeat, e.g. Strawberry juice and milk shake. */}
+                <span className="block font-sans text-body font-medium text-muted">
+                  {[variant, dish.category].filter(Boolean).join(" · ")}
+                </span>
               </li>
             ))}
           </ul>
@@ -76,10 +78,10 @@ export function MyPicks({ restaurant, dishes }: { restaurant: Restaurant; dishes
       ) : (
         <>
           <ul className="space-y-3">
-            {picked.map(({ dish, qty }) => {
-              const photo = assetOf(dish, "photo");
+            {picked.map(({ dish, qty, key, variant, price, photo: optionPhoto }) => {
+              const photo = optionPhoto ?? assetOf(dish, "photo");
               return (
-                <li key={dish.id} className="flex items-center gap-3 rounded-[20px] bg-surface-1 p-3">
+                <li key={key} className="flex items-center gap-3 rounded-[20px] bg-surface-1 p-3">
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[12px] bg-surface-4">
                     {photo && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -88,13 +90,16 @@ export function MyPicks({ restaurant, dishes }: { restaurant: Restaurant; dishes
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-lead font-semibold">{dish.name}</p>
+                    <p className="truncate text-small text-dark-faint">
+                      {[variant, dish.category].filter(Boolean).join(" · ")}
+                    </p>
                     <p className="text-small text-plantain">
-                      {formatPrice(dish.price_kobo * qty, restaurant.currency)}
+                      {formatPrice(price * qty, restaurant.currency)}
                     </p>
                   </div>
                   <div className="flex items-center rounded-full bg-surface-2">
                     <button
-                      onClick={() => setQty(dish.id, qty - 1)}
+                      onClick={() => setQty(key, qty - 1)}
                       aria-label={`One less ${dish.name}`}
                       className="flex h-11 w-11 items-center justify-center"
                     >
@@ -102,7 +107,7 @@ export function MyPicks({ restaurant, dishes }: { restaurant: Restaurant; dishes
                     </button>
                     <span className="w-5 text-center font-semibold">{qty}</span>
                     <button
-                      onClick={() => setQty(dish.id, qty + 1)}
+                      onClick={() => setQty(key, qty + 1)}
                       aria-label={`One more ${dish.name}`}
                       className="flex h-11 w-11 items-center justify-center"
                     >

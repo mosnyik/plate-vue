@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "qr": "node scripts/generate-qr.mjs",
-    "models": "node scripts/generate-placeholder-models.mjs"
+    "models": "node scripts/generate-placeholder-models.mjs",
+    "seed:sql": "node scripts/generate-seed-sql.mjs"
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",

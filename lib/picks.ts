@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import type { Dish } from "@/lib/types";
 
 /**
  * "My picks": the dishes a diner wants to show the waiter. Kept in localStorage per
  * restaurant, so it works offline and nothing leaves the phone.
  */
 export interface Picks {
-  items: Record<string, number>; // dishId -> quantity
+  items: Record<string, number>; // pickKey -> quantity
   note: string;
 }
 
@@ -92,10 +93,27 @@ export function usePicks(slug: string) {
   return { picks, count, setQty, add, setNote, clear };
 }
 
+/** What the picks code needs to know about a dish. */
+export type PickableDish = Pick<Dish, "id" | "price_kobo" | "variants">;
+
+/** Key for one pick: the dish id, plus the option for dishes with variants. */
+export const pickKey = (dishId: string, variant?: string) =>
+  variant ? `${dishId}::${variant}` : dishId;
+
+/** Picks that are still on the menu, in menu order, one line per dish option. */
+export function pickLines<D extends PickableDish>(items: Record<string, number>, dishes: D[]) {
+  return dishes.flatMap((dish) => {
+    const options = dish.variants?.length
+      ? dish.variants.map((v) => ({ variant: v.label, price: v.price_kobo, photo: v.photo }))
+      : [{ variant: undefined, price: dish.price_kobo, photo: undefined }];
+    return options
+      .map((o) => ({ ...o, dish, key: pickKey(dish.id, o.variant) }))
+      .map((o) => ({ ...o, qty: items[o.key] ?? 0 }))
+      .filter((o) => o.qty > 0);
+  });
+}
+
 /** Sum of price × qty for dishes that are still on the menu. */
-export function picksTotal(
-  items: Record<string, number>,
-  dishes: { id: string; price_kobo: number }[],
-): number {
-  return dishes.reduce((sum, d) => sum + (items[d.id] ?? 0) * d.price_kobo, 0);
+export function picksTotal(items: Record<string, number>, dishes: PickableDish[]): number {
+  return pickLines(items, dishes).reduce((sum, l) => sum + l.qty * l.price, 0);
 }

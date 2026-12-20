@@ -6,7 +6,7 @@ import { OwnerShell } from "@/components/owner/BottomNav";
 import { saveDish } from "@/lib/offline/db";
 import { useDishAssets, useDishes, useOutbox } from "@/lib/offline/useOwnerData";
 import { useOwnerStore } from "@/lib/offline/useOwnerStore";
-import { formatPrice, type Dish } from "@/lib/types";
+import { priceLabel, type Dish } from "@/lib/types";
 
 /** Owner dish list. Tapping a dish opens its own edit page at /admin/dish?id=… */
 export function AdminApp() {
@@ -61,7 +61,7 @@ export function AdminApp() {
                       {d.name || "Untitled dish"}
                     </span>
                     <span className="block truncate text-small text-muted">
-                      {formatPrice(d.price_kobo)} · {d.category}
+                      {priceLabel(d)} · {d.category}
                     </span>
                     <span className={`block text-small font-medium ${status.cls}`}>{status.text}</span>
                   </span>

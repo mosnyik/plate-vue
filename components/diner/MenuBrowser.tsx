@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { PicksBar } from "@/components/diner/PicksBar";
 import { StatusPill } from "@/components/diner/StatusPill";
 import { Search } from "@/components/icons";
-import { assetOf, formatPrice, type MenuDish, type Restaurant } from "@/lib/types";
+import { assetOf, priceLabel, type MenuDish, type Restaurant } from "@/lib/types";
 
 const ALL = "All";
 
@@ -98,7 +98,7 @@ function DishCard({ dish, slug, currency }: { dish: MenuDish; slug: string; curr
       <div className="relative h-[100px] w-[100px] shrink-0 overflow-hidden rounded-[14px] bg-surface-4">
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" width={100} height={100} className="h-full w-full object-cover" />
+          <img src={photo} alt="" width={100} height={100} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         )}
         {has3d && (
           <span className="absolute left-1.5 top-1.5 rounded-full bg-plantain px-2 py-0.5 text-[11px] font-bold text-charcoal">
@@ -111,7 +111,7 @@ function DishCard({ dish, slug, currency }: { dish: MenuDish; slug: string; curr
         <p className="mt-0.5 line-clamp-2 text-small text-dark-faint">{dish.description}</p>
         <div className="mt-auto flex items-center justify-between pt-2">
           <span className="text-body font-semibold text-plantain">
-            {formatPrice(dish.price_kobo, currency)}
+            {priceLabel(dish, currency)}
           </span>
           {dish.sold_out && <span className="text-small font-medium text-dark-muted">Sold out</span>}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { picksTotal, usePicks } from "@/lib/picks";
+import { picksTotal, usePicks, type PickableDish } from "@/lib/picks";
 import { formatPrice } from "@/lib/types";
 
 /** Floating "My picks" bar. Only shows once the diner has picked something. */
@@ -12,7 +12,7 @@ export function PicksBar({
 }: {
   slug: string;
   currency: string;
-  dishes: { id: string; price_kobo: number }[];
+  dishes: PickableDish[];
 }) {
   const { picks, count } = usePicks(slug);
   if (count === 0) return null;

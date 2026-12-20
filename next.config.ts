@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // The demo restaurant used to be "Demo Grill"; keep its old links working.
+  async redirects() {
+    return [
+      { source: "/r/demo-grill/:path*", destination: "/r/cilantro/:path*", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

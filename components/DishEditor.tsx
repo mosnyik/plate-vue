@@ -110,6 +110,9 @@ function DishForm({ dish, onSave }: { dish: Dish; onSave: (d: Dish) => Promise<v
   const [description, setDescription] = useState(dish.description);
   const [category, setCategory] = useState(dish.category);
   const [price, setPrice] = useState(dish.price_kobo ? String(dish.price_kobo / 100) : "");
+  const [variantPrices, setVariantPrices] = useState(
+    (dish.variants ?? []).map((v) => String(v.price_kobo / 100)),
+  );
   const [heat, setHeat] = useState<Heat | null>(dish.heat ?? null);
   const [modelFile, setModelFile] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -123,7 +126,14 @@ function DishForm({ dish, onSave }: { dish: Dish; onSave: (d: Dish) => Promise<v
   const has3d = glb.has(dish.id);
 
   const naira = Number(price);
-  const valid = name.trim().length > 0 && price !== "" && Number.isFinite(naira) && naira >= 0;
+  const isPrice = (v: string) => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) >= 0;
+  const variants = (dish.variants ?? []).map((v, i) => ({
+    ...v,
+    price_kobo: Math.round(Number(variantPrices[i]) * 100),
+  }));
+  const hasVariants = variants.length > 0;
+  const valid =
+    name.trim().length > 0 && (hasVariants ? variantPrices.every(isPrice) : isPrice(price));
 
   return (
     <form
@@ -136,7 +146,10 @@ function DishForm({ dish, onSave }: { dish: Dish; onSave: (d: Dish) => Promise<v
           name: name.trim(),
           description: description.trim(),
           category: category.trim() || "Mains",
-          price_kobo: Math.round(naira * 100),
+          price_kobo: hasVariants
+            ? Math.min(...variants.map((v) => v.price_kobo))
+            : Math.round(naira * 100),
+          ...(hasVariants ? { variants } : {}),
           // Only send `heat` once it's used, so sync works before migration 0002 is applied.
           ...(heat || dish.heat ? { heat } : {}),
         });
@@ -205,16 +218,18 @@ function DishForm({ dish, onSave }: { dish: Dish; onSave: (d: Dish) => Promise<v
         />
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="text-body font-medium">Price (₦)</span>
-          <input
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            inputMode="decimal"
-            placeholder="6500"
-            className={field}
-          />
-        </label>
+        {!hasVariants && (
+          <label className="block">
+            <span className="text-body font-medium">Price (₦)</span>
+            <input
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              inputMode="decimal"
+              placeholder="6500"
+              className={field}
+            />
+          </label>
+        )}
         <label className="block">
           <span className="text-body font-medium">Section</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
@@ -226,6 +241,26 @@ function DishForm({ dish, onSave }: { dish: Dish; onSave: (d: Dish) => Promise<v
           </select>
         </label>
       </div>
+      {hasVariants && (
+        <fieldset>
+          <legend className="text-body font-medium">Prices (₦)</legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-3">
+            {variants.map((v, i) => (
+              <label key={v.label} className="block">
+                <span className="text-small text-muted">{v.label}</span>
+                <input
+                  value={variantPrices[i]}
+                  onChange={(e) =>
+                    setVariantPrices((all) => all.map((p, j) => (j === i ? e.target.value : p)))
+                  }
+                  inputMode="decimal"
+                  className={field}
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <label className="block">
         <span className="text-body font-medium">What&apos;s on the plate</span>
         <textarea
