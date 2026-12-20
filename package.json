@@ -2,6 +2,7 @@
   "name": "3d-menu",
   "version": "0.1.0",
   "private": true,
+  "author": "ZorexTech",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

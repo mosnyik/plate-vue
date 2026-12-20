@@ -53,6 +53,7 @@ export function SettingsScreen() {
       <p className="mt-2 text-center text-small text-muted">
         No network? Your menu still works.
       </p>
+      <p className="mt-1 text-center text-small text-muted">Developed by ZorexTech</p>
     </OwnerShell>
   );
 }

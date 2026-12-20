@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   title: { default: "Platevue", template: "%s · Platevue" },
   description: "See every dish in 3D and on your table before you order.",
   applicationName: "Platevue",
+  authors: [{ name: "ZorexTech" }],
+  creator: "ZorexTech",
   appleWebApp: { capable: true, title: "Platevue", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon.svg", apple: "/icons/icon.svg" },
 };
