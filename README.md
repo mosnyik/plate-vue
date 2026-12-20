@@ -4,6 +4,8 @@ A restaurant menu where diners can see each dish in 3D and place it on their tab
 owners can update the menu from their phone. It's built to work offline first. Both sides are
 mobile-first web apps (PWA) in one Next.js project.
 
+Developed by **ZorexTech**.
+
 - **Diner:** scan the restaurant's single QR code → `/r/<slug>` (welcome) → `/r/<slug>/menu` (Food / Drinks → sub-category, or search) → tap a dish → 3D view → "On my table" (AR). "My picks" (`/r/<slug>/picks`) keeps chosen dishes on the phone to show the waiter.
 - **Owner:** `/admin` (Today), `/admin/dishes` (list, sold-out switch), `/admin/dish?id=…` (edit; `/admin/dish` adds a new one), `/admin/qr`, `/admin/settings`. Changes are saved on the phone first and sync when online.
 
