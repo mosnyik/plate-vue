@@ -1,0 +1,9 @@
+{
+  "cilantro": [
+    "Drinks", "Beer", "Beer Draught", "Mocktails", "Cocktails", "Single Malt", "Whiskey", "Cognac",
+    "Liqueurs", "Tequila", "Gin", "Vodka", "Rum", "Arak", "Red Wine", "White Wine", "Rose Wine",
+    "Just A Glass - Red Wine", "Just A Glass - White Wine", "Sparkling Wine", "Champagne", "Brew",
+    "Milk Shakes", "Sugarcane Juices", "Others"
+  ],
+  "tkmall-lounge": ["Drinks"]
+}

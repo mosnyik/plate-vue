@@ -1,0 +1,8 @@
+{
+  "cilantro": [
+    { "name": "VAT", "percent": 7.5 },
+    { "name": "Service charge", "percent": 5 },
+    { "name": "Entertainment tax", "percent": 5 }
+  ],
+  "tkmall-lounge": []
+}

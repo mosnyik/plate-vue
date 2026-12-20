@@ -1,74 +1,74 @@
-import type { Menu, MenuDish } from "@/lib/types";
+import charges from "@/data/charges.json";
+import cilantroItems from "@/data/cilantro-maitama.json";
+import drinkCategories from "@/data/drink-categories.json";
+import tkmallItems from "@/data/tkmall-lounge.json";
+import type { Menu, Restaurant } from "@/lib/types";
+
+// Menus from https://cilantrorestaurants.com/menu/abuja/maitama/ and https://tkmallng.com
+// (both 20 Dec 2026).
+// Photo sources and licences: data/photo-credits.json.
+// After editing the JSON, run `pnpm seed:sql` to regenerate supabase/seed.sql.
 
 // Fixed IDs so the demo data matches supabase/seed.sql.
-export const DEMO_RESTAURANT_ID = "00000000-0000-4000-8000-000000000001";
-const UPDATED = "2026-12-14T00:00:00.000Z";
+const UPDATED = "2026-12-20T00:00:00.000Z";
 
-function dish(
-  id: string,
-  slug: string,
-  name: string,
-  description: string,
-  price_kobo: number,
-  category: string,
-  sort_order: number,
-): MenuDish {
+interface SeedItem {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  price_kobo: number;
+  variants?: { label: string; price_kobo: number; photo?: string }[];
+  photo: string;
+  /** Placeholder 3D model, on the few dishes that have one. */
+  glb?: string;
+}
+
+function menuOf(restaurant: Restaurant, items: SeedItem[]): Menu {
   return {
-    id,
-    restaurant_id: DEMO_RESTAURANT_ID,
-    name,
-    description,
-    price_kobo,
-    category,
-    sold_out: false,
-    sort_order,
-    updated_at: UPDATED,
-    deleted_at: null,
-    assets: [
-      { id: `${id}-photo`, dish_id: id, kind: "photo", url: `/images/${slug}.svg` },
-      { id: `${id}-poster`, dish_id: id, kind: "poster", url: `/images/${slug}.svg` },
-      { id: `${id}-glb`, dish_id: id, kind: "glb", url: `/models/${slug}.glb` },
-    ],
+    restaurant,
+    dishes: items.map(({ photo, glb, variants, ...item }, i) => ({
+      ...item,
+      variants: variants ?? null,
+      restaurant_id: restaurant.id,
+      sold_out: false,
+      sort_order: i + 1,
+      updated_at: UPDATED,
+      deleted_at: null,
+      assets: [
+        { id: `${item.id}-photo`, dish_id: item.id, kind: "photo", url: photo },
+        ...(glb ? [{ id: `${item.id}-glb`, dish_id: item.id, kind: "glb" as const, url: glb }] : []),
+      ],
+    })),
   };
 }
 
-// Placeholder prices (kobo). 650000 kobo = ₦6,500.
-export const demoMenu: Menu = {
-  restaurant: {
-    id: DEMO_RESTAURANT_ID,
-    name: "Demo Grill",
-    slug: "demo-grill",
+// Prices are in kobo: 950000 kobo = ₦9,500.
+/** The restaurant that "/" and the owner app open. */
+export const demoMenu = menuOf(
+  {
+    id: "00000000-0000-4000-8000-000000000001",
+    name: "Cilantro",
+    slug: "cilantro",
     currency: "NGN",
+    area: "Maitama, Abuja",
+    drink_categories: drinkCategories.cilantro,
+    charges: charges.cilantro,
   },
-  dishes: [
-    dish(
-      "00000000-0000-4000-8000-000000000101",
-      "burger",
-      "Burger",
-      "Flame-grilled beef patty, cheddar, lettuce, tomato and house sauce.",
-      650000,
-      "Mains",
-      1,
-    ),
-    dish(
-      "00000000-0000-4000-8000-000000000102",
-      "milkshake",
-      "Milkshake",
-      "Thick vanilla milkshake topped with whipped cream.",
-      400000,
-      "Drinks",
-      2,
-    ),
-    dish(
-      "00000000-0000-4000-8000-000000000103",
-      "arabian-tea",
-      "Arabian tea",
-      "Spiced black tea with cardamom and milk, served hot.",
-      250000,
-      "Drinks",
-      3,
-    ),
-  ],
-};
+  cilantroItems,
+);
 
-export const demoMenus: Menu[] = [demoMenu];
+const tkmallMenu = menuOf(
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    name: "TK Mall Lounge",
+    slug: "tkmall-lounge",
+    currency: "NGN",
+    area: "Kubwa, Abuja",
+    drink_categories: drinkCategories["tkmall-lounge"],
+    charges: charges["tkmall-lounge"],
+  },
+  tkmallItems,
+);
+
+export const demoMenus: Menu[] = [demoMenu, tkmallMenu];

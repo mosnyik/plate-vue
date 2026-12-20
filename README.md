@@ -1,13 +1,25 @@
-# Visual Menu (prototype)
+# Platevue (prototype)
 
 A restaurant menu where diners can see each dish in 3D and place it on their table in AR, and
 owners can update the menu from their phone. It's built to work offline first. Both sides are
 mobile-first web apps (PWA) in one Next.js project.
 
-- **Diner:** scan the restaurant's single QR code → `/r/<slug>` → tap a dish → 3D view → "View on your table" (AR).
-- **Owner:** `/admin` lists dishes (tap to toggle sold out) → each dish opens its own edit page at `/admin/dish?id=…` (`/admin/dish` adds a new one). Changes are saved on the phone first and sync when online.
+- **Diner:** scan the restaurant's single QR code → `/r/<slug>` (welcome) → `/r/<slug>/menu` (Food / Drinks → sub-category, or search) → tap a dish → 3D view → "On my table" (AR). "My picks" (`/r/<slug>/picks`) keeps chosen dishes on the phone to show the waiter.
+- **Owner:** `/admin` (Today), `/admin/dishes` (list, sold-out switch), `/admin/dish?id=…` (edit; `/admin/dish` adds a new one), `/admin/qr`, `/admin/settings`. Changes are saved on the phone first and sync when online.
 
-Demo restaurant: **Demo Grill** (`demo-grill`) with Burger, Milkshake and Arabian tea (placeholder prices and models).
+Brand tokens (colours, type scale) live in `app/globals.css`; fonts are self-hosted in `app/fonts/`; the logo is `components/Logo.tsx`.
+
+Two demo restaurants, both from menus read on 20 Dec 2026:
+
+- **Cilantro** (`/r/cilantro`), Maitama, Abuja: 264 items ([source](https://cilantrorestaurants.com/menu/abuja/maitama/)). `/` and the owner app open this one.
+- **TK Mall Lounge** (`/r/tkmall-lounge`), Kubwa, Abuja: 77 items from the food menu on [tkmallng.com](https://tkmallng.com).
+
+In Cilantro, the bottles, cans and draught beers have 3D models made from their photos. Vegetable Burger,
+the Vanilla milk shake and Masala Chai still have placeholder models; the other food and drinks have none yet.
+
+**Photos are for the private prototype only.** TK Mall's are from its own site; most of Cilantro's come from web search and are not licensed for
+commercial use, and "cc-search" only means a search filter called them Creative Commons. Check or
+replace them before selling or publishing; `data/photo-credits.json` lists the source of every one.
 
 ## Run it
 
@@ -19,7 +31,7 @@ pnpm dev            # http://localhost:3000  (service worker is off in dev)
 pnpm build && pnpm start   # production build, with the service worker for offline testing
 ```
 
-`/` opens the diner menu (`/r/demo-grill`); the owner app is at `/admin`.
+`/` opens the diner menu (`/r/cilantro`); the owner app is at `/admin`.
 
 To try AR on a phone you need HTTPS. Easiest: deploy to Vercel, or tunnel your local server
 (e.g. `npx cloudflared tunnel --url http://localhost:3000`).
@@ -31,16 +43,21 @@ To try AR on a phone you need HTTPS. Easiest: deploy to Vercel, or tunnel your l
 
 ```
 app/
-  page.tsx                    redirects / to the diner menu (/r/demo-grill)
-  r/[slug]/page.tsx           diner menu (server-rendered, prerendered for demo-grill)
+  page.tsx                    redirects / to the diner menu (/r/cilantro)
+  r/[slug]/page.tsx           diner welcome (QR landing)
+  r/[slug]/menu/page.tsx      diner menu (server-rendered, prerendered for cilantro)
   r/[slug]/d/[dishId]/page.tsx dish page with 3D/AR viewer
-  admin/page.tsx              owner dish list (client-only over IndexedDB)
+  r/[slug]/picks/page.tsx     my picks + "show to waiter" (localStorage)
+  admin/page.tsx              owner Today screen
+  admin/dishes/page.tsx       owner dish list (client-only over IndexedDB)
+  admin/qr/page.tsx           QR code, printable table cards, share link
+  admin/settings/page.tsx     restaurant, sync and storage status
   admin/dish/page.tsx         owner edit page, /admin/dish?id=<uuid> (no id = new dish)
   api/menu/[slug]/route.ts    menu JSON
   api/events/route.ts         diner analytics batch endpoint (stub: logs)
   serwist/[path]/route.ts     builds + serves the service worker at /serwist/sw.js
   sw.ts                       service worker source (caching rules)
-  manifest.ts                 web app manifest ("Visual Menu")
+  manifest.ts                 web app manifest ("Platevue")
   ~offline/page.tsx           fallback page when offline and not cached
 components/
   DishViewer.tsx              <model-viewer> wrapper (client-only), photo fallback, AR button
@@ -51,18 +68,32 @@ components/
 lib/
   types.ts                    shared types, price formatting (kobo → ₦)
   menu.ts                     getMenu(slug): Supabase if configured, else demo data
+  categories.ts               sorts dish categories under Food or Drinks
+  charges.ts                  works out VAT, service charge, … on the picks total
+  useHash.ts                  open sub-category in the URL (/menu#soups), so Back works
   supabase.ts                 Supabase client (null until env vars are set)
   offline/db.ts               Dexie owner store: dishes, dish_assets, outbox
   offline/sync.ts             pushes the outbox on load and on 'online'
   offline/useOwnerStore.ts    owner pages: persist storage, seed demo data, start sync
   offline/events.ts           diner event queue → POST /api/events in batches
-data/demo-menu.ts             the 3 demo dishes (used until Supabase is set up)
+data/cilantro-maitama.json    Cilantro's menu: names, descriptions, prices, options, photos
+data/tkmall-lounge.json       TK Mall Lounge's menu, same format
+data/drink-categories.json    which categories sit under Drinks, per restaurant (the rest are Food)
+data/charges.json             taxes and charges added to the prices, per restaurant
+data/photo-credits.json       where each photo came from
+data/demo-menu.ts             loads the JSON (used until Supabase is set up)
 supabase/migrations/0001_init.sql  tables + row level security
-supabase/seed.sql             Demo Grill + 3 dishes
+supabase/migrations/0002_dish_details.sql  optional dish/restaurant details (heat, serves, …)
+supabase/migrations/0003_dish_variants.sql  options with their own price (Veg / Chicken / Prawns)
+supabase/migrations/0004_drink_categories.sql  which categories sit under Drinks
+supabase/migrations/0005_charges.sql  taxes and charges added to the prices
+supabase/seed.sql             both restaurants and menus, generated by `pnpm seed:sql`
 scripts/generate-qr.mjs       one QR code per restaurant (PNG + SVG)
 scripts/generate-placeholder-models.mjs  writes the placeholder GLBs
 public/models/*.glb           placeholder 3D models (stacked cylinders)
-public/images/*.svg           placeholder dish photos / posters
+public/models/cilantro/*.glb  bottles, cans and draught glasses, made by scripts/bottle-models.py
+public/images/menu/*.webp     Cilantro dish photos; "name--option.webp" is the photo for one option
+public/images/tkmall/*.webp   TK Mall Lounge dish photos
 ```
 
 ## Offline design
@@ -94,7 +125,7 @@ Leave them empty to run on the demo data.
 
 ## Supabase
 
-1. Create a project, then run `supabase/migrations/0001_init.sql` and `supabase/seed.sql`
+1. Create a project, then run everything in `supabase/migrations/` in order, then `supabase/seed.sql`
    (SQL editor, or `supabase db push` with the CLI).
 2. Set the env vars above.
 3. To edit from `/admin`, the owner needs to sign in and `restaurants.owner_id` must be their
@@ -108,12 +139,16 @@ restaurant's owner can write.
 One QR code per restaurant, reused on every table, the counter and the door:
 
 ```bash
-pnpm qr demo-grill https://your-domain.com          # writes qr/demo-grill.png and .svg
+pnpm qr cilantro https://your-domain.com          # writes qr/cilantro.png and .svg
 ```
 
 The link is `/r/<slug>?src=qr` (the `src` lets analytics tell scans from shared links).
 
 ## 3D models
+
+Cilantro's bottles, cans and draught glasses are built from their front photos with
+`python scripts/bottle-models.py` (needs numpy and Pillow), then `pnpm seed:sql`. The back of each
+one repeats the front, because there is only one photo. Their heights are typical sizes, not measured.
 
 Placeholders are regenerated with `pnpm models`. For real dishes, capture with a phone
 photogrammetry app (e.g. Polycam, Luma, RealityScan) or commission models, export GLB, then

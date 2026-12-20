@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { AdminApp } from "@/components/AdminApp";
+import { TodayScreen } from "@/components/owner/TodayScreen";
 
-export const metadata: Metadata = { title: "Menu manager" };
+export const metadata: Metadata = { title: "Today" };
 
-/** Owner app. Entirely client-side over IndexedDB so it works with no connection. */
-export default function AdminPage() {
-  return <AdminApp />;
+/** Owner app home. Entirely client-side over IndexedDB so it works with no connection. */
+export default function AdminTodayPage() {
+  return <TodayScreen />;
 }

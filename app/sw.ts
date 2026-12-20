@@ -29,7 +29,7 @@ const runtimeCaching: RuntimeCaching[] = [
       try {
         return await fetch(request);
       } catch {
-        return Response.redirect("/r/demo-grill", 302);
+        return Response.redirect("/r/cilantro", 302);
       }
     },
   },
@@ -49,7 +49,7 @@ const runtimeCaching: RuntimeCaching[] = [
       cacheName: "models",
       plugins: [
         new CacheableResponsePlugin({ statuses: [0, 200] }),
-        new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 30 * DAY }),
+        new ExpirationPlugin({ maxEntries: 150, maxAgeSeconds: 30 * DAY }),
       ],
     }),
   },
@@ -61,7 +61,7 @@ const runtimeCaching: RuntimeCaching[] = [
       cacheName: "images",
       plugins: [
         new CacheableResponsePlugin({ statuses: [0, 200] }),
-        new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * DAY }),
+        new ExpirationPlugin({ maxEntries: 600, maxAgeSeconds: 30 * DAY }),
       ],
     }),
   },

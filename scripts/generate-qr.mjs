@@ -3,7 +3,7 @@
 // code on every table, the door and the counter.
 //
 // Usage: node scripts/generate-qr.mjs <slug> <baseUrl> [outDir]
-//   e.g. node scripts/generate-qr.mjs demo-grill https://menu.example.com
+//   e.g. node scripts/generate-qr.mjs cilantro https://menu.example.com
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import QRCode from "qrcode";
