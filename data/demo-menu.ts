@@ -4,8 +4,8 @@ import drinkCategories from "@/data/drink-categories.json";
 import tkmallItems from "@/data/tkmall-lounge.json";
 import type { Menu, Restaurant } from "@/lib/types";
 
-// Menus from https://cilantrorestaurants.com/menu/abuja/maitama/ and https://tkmallng.com
-// (both 20 Dec 2026).
+// Menus from https://cilantrorestaurants.com/menu/abuja/maitama/ (20 Dec 2026) and the
+// "Talk Restaurant & Grill" à la carte menu on Canva (23 Dec 2026), used for TK Mall.
 // Photo sources and licences: data/photo-credits.json.
 // After editing the JSON, run `pnpm seed:sql` to regenerate supabase/seed.sql.
 
@@ -44,7 +44,7 @@ function menuOf(restaurant: Restaurant, items: SeedItem[]): Menu {
 }
 
 // Prices are in kobo: 950000 kobo = ₦9,500.
-/** The restaurant that "/" and the owner app open. */
+/** The restaurant the owner app opens. "/" lists every menu. */
 export const demoMenu = menuOf(
   {
     id: "00000000-0000-4000-8000-000000000001",

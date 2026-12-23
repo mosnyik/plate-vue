@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Platevue",
     short_name: "Platevue",
     description: "See every dish in 3D and on your table before you order.",
-    start_url: "/r/cilantro",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

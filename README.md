@@ -11,17 +11,21 @@ Developed by **ZorexTech**.
 
 Brand tokens (colours, type scale) live in `app/globals.css`; fonts are self-hosted in `app/fonts/`; the logo is `components/Logo.tsx`.
 
-Two demo restaurants, both from menus read on 20 Dec 2026:
+Two demo restaurants. `/` lets you choose between them:
 
-- **Cilantro** (`/r/cilantro`), Maitama, Abuja: 264 items ([source](https://cilantrorestaurants.com/menu/abuja/maitama/)). `/` and the owner app open this one.
-- **TK Mall Lounge** (`/r/tkmall-lounge`), Kubwa, Abuja: 77 items from the food menu on [tkmallng.com](https://tkmallng.com).
+- **Cilantro** (`/r/cilantro`), Maitama, Abuja: 264 items ([source](https://cilantrorestaurants.com/menu/abuja/maitama/)), read on 20 Dec 2026. The owner app opens this one.
+- **TK Mall Lounge** (`/r/tkmall-lounge`), Kubwa, Abuja: 79 items from its "Talk Restaurant & Grill" à la carte menu ([Canva](https://www.canva.com/design/DAGXqtfvfmU/Uvq6n2CbnR565H3Z6uhHHw/view)), read on 23 Dec 2026.
 
 In Cilantro, the bottles, cans and draught beers have 3D models made from their photos. Vegetable Burger,
 the Vanilla milk shake and Masala Chai still have placeholder models; the other food and drinks have none yet.
 
-**Photos are for the private prototype only.** TK Mall's are from its own site; most of Cilantro's come from web search and are not licensed for
+**Cilantro's photos are for the private prototype only.** Most come from web search and are not licensed for
 commercial use, and "cc-search" only means a search filter called them Creative Commons. Check or
-replace them before selling or publishing; `data/photo-credits.json` lists the source of every one.
+replace them before selling or publishing.
+
+**TK Mall's photos are free stock photos** (Creative Commons or public domain, commercial use allowed) of the
+same kind of dish, not the restaurant's own plates. Most licences require a credit, so each dish page shows one.
+`data/photo-credits.json` lists the source of every photo, with the author and licence for these.
 
 ## Run it
 
@@ -33,7 +37,7 @@ pnpm dev            # http://localhost:3000  (service worker is off in dev)
 pnpm build && pnpm start   # production build, with the service worker for offline testing
 ```
 
-`/` opens the diner menu (`/r/cilantro`); the owner app is at `/admin`.
+`/` lists the menus to choose from; the owner app is at `/admin`.
 
 To try AR on a phone you need HTTPS. Easiest: deploy to Vercel, or tunnel your local server
 (e.g. `npx cloudflared tunnel --url http://localhost:3000`).
@@ -45,9 +49,9 @@ To try AR on a phone you need HTTPS. Easiest: deploy to Vercel, or tunnel your l
 
 ```
 app/
-  page.tsx                    redirects / to the diner menu (/r/cilantro)
+  page.tsx                    choose a menu (QR codes skip this and open /r/<slug>)
   r/[slug]/page.tsx           diner welcome (QR landing)
-  r/[slug]/menu/page.tsx      diner menu (server-rendered, prerendered for cilantro)
+  r/[slug]/menu/page.tsx      diner menu (server-rendered, prerendered for the demo menus)
   r/[slug]/d/[dishId]/page.tsx dish page with 3D/AR viewer
   r/[slug]/picks/page.tsx     my picks + "show to waiter" (localStorage)
   admin/page.tsx              owner Today screen
@@ -71,6 +75,7 @@ lib/
   types.ts                    shared types, price formatting (kobo → ₦)
   menu.ts                     getMenu(slug): Supabase if configured, else demo data
   categories.ts               sorts dish categories under Food or Drinks
+  photo-credit.ts             author and licence of a stock photo, shown on the dish page
   charges.ts                  works out VAT, service charge, … on the picks total
   useHash.ts                  open sub-category in the URL (/menu#soups), so Back works
   supabase.ts                 Supabase client (null until env vars are set)
@@ -95,7 +100,7 @@ scripts/generate-placeholder-models.mjs  writes the placeholder GLBs
 public/models/*.glb           placeholder 3D models (stacked cylinders)
 public/models/cilantro/*.glb  bottles, cans and draught glasses, made by scripts/bottle-models.py
 public/images/menu/*.webp     Cilantro dish photos; "name--option.webp" is the photo for one option
-public/images/tkmall/*.webp   TK Mall Lounge dish photos
+public/images/tkmall/*.webp   TK Mall Lounge dish photos (free stock)
 ```
 
 ## Offline design

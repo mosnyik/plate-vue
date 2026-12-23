@@ -11,6 +11,7 @@ import { TrackView } from "@/components/TrackView";
 import { demoMenus } from "@/data/demo-menu";
 import { categorySlug } from "@/lib/categories";
 import { getMenu } from "@/lib/menu";
+import { photoCredit } from "@/lib/photo-credit";
 import { assetOf, priceLabel } from "@/lib/types";
 
 export async function generateStaticParams() {
@@ -49,6 +50,7 @@ async function DishContent({ params }: Pick<PageProps<"/r/[slug]/d/[dishId]">, "
   const found = await load(slug, dishId);
   if (!found) notFound();
   const { restaurant, dishes, dish } = found;
+  const credit = photoCredit(assetOf(dish, "photo"));
 
   const chips = [
     dish.serves ? { icon: <Users size={16} />, text: `Serves ${dish.serves}` } : null,
@@ -111,6 +113,16 @@ async function DishContent({ params }: Pick<PageProps<"/r/[slug]/d/[dishId]">, "
             <p className="mt-6 text-small text-dark-faint">
               Spin it to see the size. “On my table” uses your camera to place the dish in front of
               you at real size; the actual serving may vary slightly.
+            </p>
+          )}
+
+          {credit && (
+            <p className="mt-6 text-small text-dark-faint">
+              Photo is for illustration:{" "}
+              <a href={credit.source} target="_blank" rel="noreferrer" className="underline">
+                {credit.author}
+              </a>
+              , {credit.license}
             </p>
           )}
         </section>

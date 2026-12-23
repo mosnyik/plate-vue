@@ -21,19 +21,6 @@ const DAY = 24 * 60 * 60;
 // Our rules come first; anything they don't match falls through to Serwist's Next.js defaults.
 const runtimeCaching: RuntimeCaching[] = [
   {
-    // "/" redirects to the diner menu. Offline, do that redirect here so the home
-    // screen icon still opens the (precached) menu.
-    matcher: ({ sameOrigin, url, request }) =>
-      sameOrigin && request.mode === "navigate" && url.pathname === "/",
-    handler: async ({ request }) => {
-      try {
-        return await fetch(request);
-      } catch {
-        return Response.redirect("/r/cilantro", 302);
-      }
-    },
-  },
-  {
     // Menu JSON: answer instantly from cache, refresh in the background.
     matcher: ({ sameOrigin, url, request }) =>
       sameOrigin && request.method === "GET" && url.pathname.startsWith("/api/menu/"),
